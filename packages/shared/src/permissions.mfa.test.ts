@@ -56,6 +56,20 @@ describe("zweiter Faktor in den Rechten", () => {
     expect(grantsOf(withModules(f.admin, ["members"], true))).toEqual([]);
   });
 
+  // M29: Finanzen ebenso.
+  it("Finanzen: Admins und Gruppen mit einem Recht auf Finanzen", () => {
+    const treasurer: ActorContext = { ...f.nobody, userId: "u-kasse", groupIds: ["g-kasse"], groupGrants: [{ groupId: "g-kasse", teamId: null, actions: new Set<Action>(["finance:view", "finance:manage", "finance:bank"]) }] };
+    const club = { type: "club", clubId: f.CLUB } as const;
+    expect(mfaRequired(withModules(treasurer, []))).toBe(false);
+    expect(mfaRequired(withModules(treasurer, ["finance"]))).toBe(true);
+    expect(mfaRequired(withModules(f.admin, ["finance"]))).toBe(true);
+    expect(mfaRequired(withModules(f.coachU11, ["finance"]))).toBe(false);
+    for (const x of ["finance:view", "finance:manage", "finance:bank"] as const) {
+      expect(can(withModules(treasurer, ["finance"]), x, club, f.NOW)).toBe(true);
+      expect(can(withModules(treasurer, ["finance"], true), x, club, f.NOW)).toBe(false);
+    }
+  });
+
   it("eigene Kinder bleiben sichtbar", () => {
     expect(visiblePlayerIds(withModules(f.parentTwoKids, ["health"], true), f.NOW)).toEqual(visiblePlayerIds(f.parentTwoKids, f.NOW));
   });

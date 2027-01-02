@@ -4,16 +4,21 @@
   // Exporte, die nur in der eigenen Datei gebraucht werden, sind kein toter Code.
   "ignoreExportsUsedInFile": true,
   // Systemprogramme, kein npm-Paket.
-  "ignoreBinaries": ["ffmpeg"],
+  "ignoreBinaries": ["ffmpeg", "psql"],
   "workspaces": {
     ".": {
       // Aufgerufen in docker/*.Dockerfile; Analyse-Dienst (#55) mit eigenem package.json außerhalb des Workspace.
       "entry": ["scripts/third-party-licenses.mjs", "services/video-analysis/server.mjs"],
       "ignoreDependencies": ["onnxruntime-node"]
     },
+    "apps/api": {
+      // Schriftdateien für das Rechnungs-PDF, zur Laufzeit als Datei gelesen (invoice-pdf.ts).
+      "ignoreDependencies": ["@fontsource/atkinson-hyperlegible-next"]
+    },
     "apps/web": {
       // Service Worker, von der App per URL angemeldet.
-      "entry": ["public/sw.js"]
+      // csp.d.mts: Typen zu csp.mjs, das auch next.config.mjs lädt.
+      "entry": ["public/sw.js", "csp.d.mts"]
     }
   }
 }

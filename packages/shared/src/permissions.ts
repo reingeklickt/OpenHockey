@@ -124,6 +124,12 @@ export type Action =
   | "member:manage"
   /** M27: Listen aus dem Adressbuch herunterladen. */
   | "member:export"
+  /** M29: Rechnungen, Zahlungen und offene Posten des Vereins sehen; Bankverbindungen nur verkürzt. Vereins-Ressource, über Gruppen vergebbar. */
+  | "finance:view"
+  /** M29: Rechnungen ausstellen und stornieren, Zahlungen eintragen, Angaben des Vereins pflegen (schließt Sehen ein). */
+  | "finance:manage"
+  /** M29: Bankverbindungen des Vereins sehen und ändern. */
+  | "finance:bank"
   /** Einschätzungen der Spieler eines Teams schreiben, lesen und für die Familie freigeben (Cheftrainer, Co-Trainer; Admin nicht automatisch). Team-Ressource. */
   | "assessment:manage"
   /** M24: Stationen und Erfolge der Karriere pflegen (Spieler selbst, Eltern mit Stellvertretung, wer `player:manage` hat). */
@@ -177,6 +183,8 @@ export const WRITE_ACTIONS: ReadonlySet<Action> = new Set<Action>([
   "member:manage",
   // Herunterladen schreibt nichts, wird aber protokolliert.
   "member:export",
+  "finance:manage",
+  "finance:bank",
   "assessment:manage",
   "career:edit",
 ]);
@@ -206,6 +214,7 @@ export const GRANTABLE_ACTIONS: readonly Action[] = [
   "measure:manage", "assessment:manage",
   "partner:view", "partner:manage",
   "member:view", "member:manage", "member:export",
+  "finance:view", "finance:manage", "finance:bank",
 ];
 const GRANTABLE: ReadonlySet<Action> = new Set(GRANTABLE_ACTIONS);
 export const isGrantable = (a: string): a is Action => GRANTABLE.has(a as Action);
@@ -318,7 +327,7 @@ export const ROLE_PERMISSIONS: Readonly<Record<Role, RoleDefinition>> = {
       "club:settings", "user:invite", "role:manage", "season:manage", "team:manage",
       "player:manage", "squad:manage", "transfer:request", "transfer:decide",
       "privacy:export", "privacy:erase", "venue:manage", "group:manage", "metric:manage", "measure:manage", "partner:view", "partner:manage",
-      "member:view", "member:manage", "member:export",
+      "member:view", "member:manage", "member:export", "finance:view", "finance:manage", "finance:bank",
       ...TEAM_STAFF,
     ]),
   },
@@ -524,6 +533,9 @@ const ACTION_RESOURCE: Partial<Record<Action, Resource["type"] | "with-team" | "
   "member:view": "club",
   "member:manage": "club",
   "member:export": "club",
+  "finance:view": "club",
+  "finance:manage": "club",
+  "finance:bank": "club",
   "assessment:manage": "with-team",
 };
 
@@ -551,8 +563,8 @@ function clubRolesOf(actor: ActorContext): Role[] {
 export const SENSITIVE_ACTIONS = {
   "wellness:view": "wellness", "load:view": "load", "fitness:import": "fitness", "health:record": "health", "health:status": "health",
 } as const satisfies Partial<Record<Action, ModuleId>>;
-/** M27 (F2): alle Rechte, die ohne zweiten Faktor ruhen: sensible Daten und das Adressbuch. Gehört zu `MFA_MODULES`. */
-export const MFA_ACTIONS = { ...SENSITIVE_ACTIONS, "member:view": "members", "member:manage": "members", "member:export": "members" } as const satisfies Partial<Record<Action, ModuleId>>;
+/** M27 (F2): alle Rechte, die ohne zweiten Faktor ruhen: sensible Daten, Adressbuch und Finanzen. Gehört zu `MFA_MODULES`. */
+export const MFA_ACTIONS = { ...SENSITIVE_ACTIONS, "member:view": "members", "member:manage": "members", "member:export": "members", "finance:view": "finance", "finance:manage": "finance", "finance:bank": "finance" } as const satisfies Partial<Record<Action, ModuleId>>;
 const NEEDS_MFA: ReadonlySet<Action> = new Set(Object.keys(MFA_ACTIONS) as Action[]);
 
 /** Ein Rechtebündel mit Geltungsbereich: `teamId` null = ganzer Verein. */

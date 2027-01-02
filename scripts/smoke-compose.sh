@@ -183,8 +183,8 @@ scripts/restore.sh "$file" --yes
 [ "$(psql_q "select count(*) || ' ' || count(subject->>'email') from audit_log where action = 'user:invite' and subject->>'playerSelfId' in (select id::text from players where anonymized_at is not null)")" = "1 0" ] || { echo "Wiederherstellung: Einladung eines früher anonymisierten Athleten nennt noch die E-Mail"; exit 1; }
 [ "$(psql_q "select count(*) from audit_log where action = 'privacy:erase' and subject->>'playerId' = '$erased'")" = "1" ] || { echo "Wiederherstellung: Nachweis der Löschung fehlt"; exit 1; }
 [ "$(psql_q "select count(*) from sessions")" = "0" ] || { echo "Wiederherstellung: alte Sitzungen gelten wieder"; exit 1; }
-[ -z "$(docker compose exec -T backup sh -c 'ls /backups/pending | grep erasures')" ] || { echo "Wiederherstellung: Löschliste liegt noch da"; exit 1; }
-[ "$(docker compose exec -T backup sh -c 'ls /backups/pending/erledigt | wc -l' | tr -d ' ')" = "1" ] || { echo "Wiederherstellung: Löschliste fehlt für weitere Wiederherstellungen"; exit 1; }
+[ -z "$(docker compose exec -T backup sh -c 'ls /backups/pending | grep -E "erasures|finance"')" ] || { echo "Wiederherstellung: Lösch- oder Nummernliste liegt noch da"; exit 1; }
+[ "$(docker compose exec -T backup sh -c 'ls /backups/pending/erledigt | wc -l' | tr -d ' ')" = "2" ] || { echo "Wiederherstellung: Lösch- oder Nummernliste fehlt für weitere Wiederherstellungen"; exit 1; }
 # Eine zweite Wiederherstellung wendet auch die frühere Liste an; aufräumen lässt eine frische Liste liegen
 psql_q "delete from audit_log where action = 'privacy:erase'; update players set first_name = 'Ben', anonymized_at = null where id = '$erased'" >/dev/null
 scripts/backup-now.sh >/dev/null

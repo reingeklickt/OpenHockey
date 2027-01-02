@@ -61,4 +61,7 @@ export const MODULE_ADMIN: Record<ModuleId, ModuleAdmin> = {
   member_area: { settings: () => <MemberAreaSettings />, pages: [{ href: "/mitglieder/antraege", label: "mitgliederAntraege", show: (m) => !!m.canViewMembers }, { href: "/konto/mitgliedschaft", label: "meinKonto", show: (m) => !!m.hasMembership }] },
   member_applications: { settings: () => <ApplicationSettings />, pages: [{ href: "/mitglieder/antraege", label: "mitgliederAntraege", show: (m) => !!m.canViewMembers }] },
   member_reports: { settings: () => <ReportSettings />, pages: [{ href: "/mitglieder/zahlen", label: "mitgliederZahlen", show: (m) => !!m.canViewMembers }] },
+  finance: { pages: [{ href: "/finanzen", label: "finanzen", show: (m) => !!m.canViewFinance }, { href: "/finanzen/einstellungen", label: "einstellungen", show: (m) => !!m.canViewFinance }] },
+  invoices: { pages: [{ href: "/finanzen/rechnungen", label: "rechnungen", show: (m) => !!m.canViewFinance }] },
+  dues: {}, direct_debit: {}, bank_import: {}, accounting: {},
 };

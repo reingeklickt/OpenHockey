@@ -6,7 +6,7 @@ import { FEED_IDLE_DAYS } from "./calendar-feed";
 import { OUTBOX_RETENTION_MS } from "./notifications";
 import { ERASURE_REQUEST_DEDUP_MS } from "./privacy.controller";
 import { ACCOUNT_ARCHIVE_DAYS, ANNOUNCEMENT_RETENTION_DAYS, ATTENDANCE_RETENTION_DAYS, AUDIT_RETENTION_DAYS, SURVEY_RETENTION_DAYS, WELLNESS_RETENTION_DAYS, LOAD_RETENTION_DAYS, HEALTH_RETENTION_DAYS, VITAL_RETENTION_DAYS, VITAL_LOG_RETENTION_DAYS, SENSITIVE_LOG_RETENTION_DAYS, AVAILABILITY_RETENTION_DAYS, PROOF_RETENTION_YEARS } from "./retention";
-import { ADDRESS_RETENTION_DAYS, APPLICATION_CONFIRM_DAYS, APPLICATION_DECLINED_DAYS, APPLICATION_OPEN_DAYS, MEMBER_REQUEST_RETENTION_DAYS, ASSESSMENT_RETENTION_DAYS, PASS_RETENTION_DAYS, MODULE_IDS, MODULES, OFFICE_SESSION_HOURS, type ModuleDef } from "@openhockey/shared";
+import { ADDRESS_RETENTION_DAYS, FINANCE_LOG_RETENTION_YEARS, FINANCE_PARTY_RETENTION_DAYS, FINANCE_REQUEST_RETENTION_DAYS, INVOICE_DRAFT_RETENTION_DAYS, INVOICE_RETENTION_YEARS, APPLICATION_CONFIRM_DAYS, APPLICATION_DECLINED_DAYS, APPLICATION_OPEN_DAYS, MEMBER_REQUEST_RETENTION_DAYS, ASSESSMENT_RETENTION_DAYS, PASS_RETENTION_DAYS, MODULE_IDS, MODULES, OFFICE_SESSION_HOURS, type ModuleDef } from "@openhockey/shared";
 
 /**
  * M8: Die Fristen im Löschkonzept müssen zum Code passen. Ändert jemand eine Frist nur an einer Stelle, schlägt dieser Test fehl.
@@ -78,6 +78,13 @@ describe("Löschkonzept passt zum Code", () => {
     expect(fristMs("aufnahmeantrag_unbestaetigt")).toBe(APPLICATION_CONFIRM_DAYS * DAY);
     expect(fristMs("aufnahmeantrag_abgelehnt")).toBe(APPLICATION_DECLINED_DAYS * DAY);
     expect(fristMs("aufnahmeantrag_offen")).toBe(APPLICATION_OPEN_DAYS * DAY);
+  });
+  it("Finanzen (M29)", () => {
+    expect(frist("rechnungen")).toEqual({ n: INVOICE_RETENTION_YEARS, unit: "Jahre" });
+    expect(frist("finanz_protokoll")).toEqual({ n: FINANCE_LOG_RETENTION_YEARS, unit: "Jahre" });
+    expect(fristMs("rechnungsentwurf")).toBe(INVOICE_DRAFT_RETENTION_DAYS * DAY);
+    expect(fristMs("zahler")).toBe(FINANCE_PARTY_RETENTION_DAYS * DAY);
+    expect(fristMs("finanz_vorgang")).toBe(FINANCE_REQUEST_RETENTION_DAYS * DAY);
   });
   it("Einschätzungen", () => {
     expect(fristMs("einschaetzungen")).toBe(ASSESSMENT_RETENTION_DAYS * DAY);

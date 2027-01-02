@@ -8,7 +8,7 @@ import type { Action } from "./permissions";
 export const ADMIN_AUDIT = {
   people: ["user:invite", "role:manage", "invitation:accept", "invitation:decline", "club:resend_admin_invite", "mfa:on", "mfa:off", "mfa:reset", "account:deactivate", "account:delete", "office:link", "office:unlink"],
   teams: ["season:manage", "team:manage", "player:manage", "squad:manage", "transfer:request", "transfer:decide"],
-  club: ["club:create", "club:settings", "group:manage", "venue:manage", "partner:manage", "member:manage", "member:export"],
+  club: ["club:create", "club:settings", "group:manage", "venue:manage", "partner:manage", "member:manage", "member:export", "finance:manage", "finance:bank"],
   privacy: ["privacy:request", "privacy:erase", "roster:export", "audit:export"],
 } as const satisfies Record<string, readonly (Action | `invitation:${string}` | `mfa:${string}` | `account:${string}` | `club:${string}` | `roster:${string}` | `audit:${string}` | `office:${string}`)[]>;
 
@@ -43,6 +43,8 @@ const SELF_EXPLANATORY: Partial<Record<AdminAuditAction, true | readonly string[
   "invitation:accept": true, "invitation:decline": true, "audit:export": true, "member:export": true, "privacy:erase": ["address"],
   "club:settings": ["age-limit", "appearance", "logo", "logo_delete", "reminders", "consent-text", "former-review", "profile-settings", "wellness-settings", "video-settings", "test_club_import", "member-settings"],
   "player:manage": ["import"], "member:manage": ["adopt", "application:accept", "application:decline", "application:delete"],
+  // Zahler stehen hier bewusst ohne Namen; wer was gezahlt hat, steht in den Finanzen selbst.
+  "finance:manage": ["settings", "tax-status:add", "tax-status:delete", "fiscal-year:add", "fiscal-year:update", "fiscal-year:delete", "hold:confirm", "party:add", "party:update", "file:add", "payment:add", "payment:payout", "payment:allocate", "payment:release", "payment:reverse", "draft:add", "draft:update", "draft:delete"],
 };
 
 /** Ein Eintrag müsste ein Objekt nennen, tut es aber nicht: älter als die Angabe, die Person bzw. der Spieler ist anonymisiert, oder der Eintrag im Adressbuch ist gelöscht bzw. für den Betrachter nicht sichtbar. */

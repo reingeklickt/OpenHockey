@@ -13,6 +13,7 @@ import { parse, requireActor, uuidPipe } from "./http";
 import { PASSWORD_ONLY_TEXT } from "./module-key";
 import { ACCOUNT_ARCHIVE_DAYS } from "./retention";
 import { managesMembers, seesMembers } from "./address-book";
+import { banksFinance, managesFinance, seesFinance } from "./finance";
 import { memberEntries, memberTodo } from "./member-access";
 import { seesPartners } from "./partners.controller";
 import { unreadCount } from "./announcement-access";
@@ -169,6 +170,8 @@ export class MeController {
       canViewPartners: !!a && seesPartners(a),
       // M27: Adressbuch des Vereins.
       canViewMembers: !!a && seesMembers(a),
+      // M29: Finanzen des Vereins.
+      canViewFinance: !!a && seesFinance(a), canManageFinance: !!a && managesFinance(a), canBankFinance: !!a && banksFinance(a),
       // M27 Teil C: eigene Angaben unter „Mein Konto“; für die Geschäftsstelle offene Anträge und neue Änderungen von Mitgliedern.
       hasMembership: !!a?.modules.has("member_area") && (await memberEntries(this.db, a)).length > 0,
       memberTodo: a && managesMembers(a) ? await memberTodo(this.db, a.clubId, a.modules) : 0,
