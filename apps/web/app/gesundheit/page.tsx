@@ -11,7 +11,7 @@ import type { FitnessStatus } from "@openhockey/shared";
 
 interface TeamHealth {
   canRecord: boolean;
-  players: { playerId: string; name: string; status: FitnessStatus | null; until: string | null; consent?: boolean; open?: { id: string; title: string }[] }[];
+  players: { playerId: string; name: string; status: FitnessStatus | null; until: string | null; consent?: boolean; open?: { id: string; title: string; datesConflict: boolean }[] }[];
 }
 
 /**
@@ -46,7 +46,7 @@ export default function Gesundheit() {
         <GroupedList title={data.players.some((p) => !p.status) ? t("spielfaehigkeitOhneAngabe", { count: data.players.filter((p) => !p.status).length }) : t("spielfaehigkeitImTeam")} footer={<WhoSees>{data.canRecord ? t("werSiehtTeamDetails") : t("werSiehtTeamStatus")}</WhoSees>}>
           {data.players.map((p) => (
             <Row key={p.playerId} href={data.canRecord ? `/gesundheit/spieler/${p.playerId}` : undefined} value={p.status ? <StatusBadge status={p.status} until={p.until} /> : undefined}
-              sub={data.canRecord ? (p.open?.length ? p.open.map((r) => r.title).join(", ") : p.consent ? t("keineOffenen") : t("ohneEinwilligungKurz")) : undefined}>
+              sub={data.canRecord ? (p.open?.length ? p.open.map((r) => r.datesConflict ? t("eintragPruefen", { titel: r.title }) : r.title).join(", ") : p.consent ? t("keineOffenen") : t("ohneEinwilligungKurz")) : undefined}>
               {p.name}
             </Row>
           ))}

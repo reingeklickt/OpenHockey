@@ -1,5 +1,5 @@
 import type { VideoStorage } from "./video-storage";
-import { and, eq, inArray, isNotNull, isNull, lt, notInArray, or, sql } from "drizzle-orm";
+import { and, eq, gt, gte, inArray, isNotNull, isNull, lt, notExists, notInArray, or, sql } from "drizzle-orm";
 import { clubAdminIds, enqueueSystemMail, schema as s, type Db } from "@openhockey/db";
 import { APPLICATION_DECLINED_DAYS, APPLICATION_OPEN_DAYS, APPLICATION_REMIND_DAYS, ASSESSMENT_RETENTION_DAYS, HEALTH_PURPOSE, HEALTH_RETENTION_DAYS, LOAD_RETENTION_DAYS, MEMBER_REQUEST_RETENTION_DAYS, PARTNER_RETENTION_DAYS, PASS_RETENTION_DAYS, SENSITIVE_LOG_RETENTION_DAYS, SURVEY_RETENTION_DAYS, VITAL_LOG_RETENTION_DAYS, VITAL_RETENTION_DAYS, WELLNESS_RETENTION_DAYS } from "@openhockey/shared";
 import { runAddressRetention } from "./address-book";
@@ -183,7 +183,12 @@ export async function runRetention(db: Db, now = new Date(), storage?: VideoStor
 
   // v0.9.0 Teil J: abgeschlossene Einträge 12 Monate nach dem Abschluss (mit Behandlungen); offene nie automatisch.
   const healthCut = new Date(now.getTime() - HEALTH_RETENTION_DAYS * DAY).toISOString().slice(0, 10);
-  let health = (await db.delete(s.healthRecords).where(and(isNotNull(s.healthRecords.closedOn), lt(s.healthRecords.closedOn, healthCut)))
+  // #455: Liegt der Abschluss vor dem Beginn, ist eines der Daten falsch und die Frist unbekannt. Solche Einträge bleiben, bis jemand mit
+  // `health:record` sie klärt (Teamübersicht); Widerruf und fehlende Einwilligung löschen sie weiterhin. Ohne laufendes Team kann das
+  // niemand mehr, dann zählen die 12 Monate ab der letzten Änderung: später kann der Abschluss nicht eingetragen worden sein.
+  const healthUnclear = and(lt(s.healthRecords.updatedAt, new Date(now.getTime() - HEALTH_RETENTION_DAYS * DAY)),
+    notExists(db.select({ one: sql`1` }).from(s.teamMemberships).where(and(eq(s.teamMemberships.playerId, s.healthRecords.playerId), or(isNull(s.teamMemberships.validTo), gt(s.teamMemberships.validTo, now))))));
+  let health = (await db.delete(s.healthRecords).where(and(isNotNull(s.healthRecords.closedOn), lt(s.healthRecords.closedOn, healthCut), or(gte(s.healthRecords.closedOn, s.healthRecords.occurredOn), healthUnclear)))
     .returning({ id: s.healthRecords.id })).length;
   // Einträge ohne gültige Einwilligung sieht die Physio nicht mehr und kann sie nicht abschließen (Nico 25.12.): Ab dem ersten Lauf
   // ohne Einwilligung zählen 12 Monate, dann werden auch offene Einträge gelöscht. Gilt sie wieder, beginnt die Frist neu.

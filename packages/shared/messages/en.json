@@ -420,6 +420,10 @@
       "erneutVersuchen": "Try again",
       "eingabenVerwerfen": "Discard entries",
       "inzwischenGeaendert": "{v1}: The value has since been changed in another window. The new version is kept.",
+      "konfliktStand": "The server now has: {now}. Your entry: {mine}.",
+      "keinWert": "no value",
+      "meineEingabeUebernehmen": "Use my entry",
+      "uebernehmenGingNicht": "Your entry could not be stored on the device. Please try again.",
       "verwerfenGingNicht": "Discarding failed, the device storage does not respond. Please try again."
     },
     "testtag": {
@@ -3408,6 +3412,7 @@
     "werSiehtTeamStatus": "Who sees what: you only see availability to play, no diagnoses or treatments.",
     "werSiehtTeamDetails": "Who sees what: you see open entries because you are authorised to. Every view is recorded in the athlete's log.",
     "keineOffenen": "no open entries",
+    "eintragPruefen": "{titel} (check dates)",
     "ohneEinwilligungKurz": "no consent",
     "status": {
       "none": "not set",
@@ -3442,6 +3447,14 @@
     "behandlungHinzufuegen": "Add treatment",
     "abschliessen": "Close",
     "wiederOeffnen": "Reopen",
+    "datenAendern": "Change dates",
+    "abgeschlossenFeld": "Closed on (empty: open)",
+    "fristVorbeiTitel": "Entry will be deleted",
+    "fristVorbeiText": "The closing date {datum} is at least 12 months ago. The entry and all treatments will therefore soon be deleted automatically. Is the date correct?",
+    "trotzdemSpeichern": "Save anyway",
+    "abschlussInZukunft": "The closing date must not be in the future.",
+    "abschlussVorBeginn": "The closing date must not be before the start date.",
+    "datenPruefen": "The closing date is before the start date, so one of the two is wrong. Please correct it under “Change dates”. Until then the entry is not deleted when its retention period ends.",
     "loeschen": "Delete",
     "loeschenTitel": "Delete entry?",
     "loeschenText": "The entry and all treatments will be deleted.",

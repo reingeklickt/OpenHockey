@@ -204,6 +204,91 @@ test.describe("Testtag in zwei Fenstern", () => {
     await expect(status(a)).toContainText("Alles gesendet");
   });
 
+  /** #454: B ist ein zweites Gerät (eigene Warteschlange, kein Hinweis von A), mit demselben oder einem anderen berechtigten Konto. */
+  for (const [who, account] of [["dasselbe Konto", users.coach], ["eine zweite Person", "manager@dummy.test"]] as const) {
+    test(`Verspätete Eingabe nach dem Leeren auf einem zweiten Gerät, ${who} (#454)`, async ({ context, browser }) => {
+      const other = await browser.newContext();
+      try {
+        const c = await other.newPage();
+        await login(c, account);
+        const state = async () => { const r = await (await a.request.get(`/api/test-days/${id}`)).json(); return [...r.results, ...r.cleared].map((x: { value?: number; revision: number }) => [x.value ?? null, x.revision]); };
+        const conflict = a.getByText(/Nicht gespeichert/);
+        /** A und C sehen 150, A gibt ohne Netz etwas ein und lädt neu, C handelt, A kommt zurück. */
+        const late = async (mine: string, act: () => Promise<void>) => {
+          await enter(a, "150");
+          await expect.poll(async () => (await state())[0]?.[0]).toBe(150);
+          await expect(status(a)).toContainText("Alles gesendet");
+          await c.goto(`/tests/${id}/erfassen`);
+          await expect(field(c)).toHaveValue("150");
+          await offline(context);
+          await enter(a, mine);
+          await expect(status(a)).toContainText("wartet");
+          await a.reload();
+          await expect(field(a)).toHaveValue(mine);
+          await act();
+          await online(context);
+          await sendNow(a);
+        };
+        const discardMine = async (value: string) => { await a.getByRole("button", { name: "Verwerfen und neu laden" }).click(); await expect(field(a)).toHaveValue(value); await expect(conflict).toHaveCount(0); };
+
+        // Geleert: 155 kommt nicht zurück. Nach dem Verwerfen geht eine neue Eingabe.
+        const empty = async () => { await enter(c, ""); await expect.poll(async () => (await state())[0]?.[0]).toBeNull(); };
+        await late("155", empty);
+        await expect(a.getByText(/Inzwischen wurde dieser Versuch geleert.*Beim Server steht jetzt: kein Wert\. Deine Eingabe: 155 cm/)).toBeVisible();
+        expect(await state()).toEqual([[null, 2]]);
+        await discardMine("");
+
+        // Geleert und 160 eingegeben: Weder 155 noch ein altes Leeren ändert etwas; bewusst übernehmen geht.
+        const refill = async () => { await empty(); await enter(c, "160"); await expect.poll(async () => (await state())[0]?.[0]).toBe(160); };
+        await late("155", refill);
+        await expect(a.getByText(/Beim Server steht jetzt: 160 cm\. Deine Eingabe: 155 cm/)).toBeVisible();
+        expect(await state()).toEqual([[160, 5]]);
+        await a.getByRole("button", { name: "Meine Eingabe übernehmen" }).click();
+        await expect.poll(state).toEqual([[155, 6]]);
+        await expect(field(a)).toHaveValue("155");
+        await expect(conflict).toHaveCount(0);
+        await late("", refill);
+        await expect(a.getByText(/Beim Server steht jetzt: 160 cm\. Deine Eingabe: kein Wert/)).toBeVisible();
+        expect((await state())[0]![0]).toBe(160);
+        await discardMine("160");
+      } finally { await other.close(); }
+    });
+  }
+
+  test("Leeren mit verlorener Antwort, dann neu eingeben: kein Konflikt (#454)", async ({ context }) => {
+    await enter(a, "150");
+    await expect.poll(server).toEqual([[150, 1]]);
+    await expect(status(a)).toContainText("Alles gesendet");
+    await context.route(RESULTS, async (r) => { await r.fetch(); await r.abort(); }, { times: 1 });
+    await enter(a, "");
+    await expect.poll(server).toEqual([]);
+    await expect(status(a)).toContainText("wartet");
+    await enter(a, "152");
+    await expect.poll(server).toEqual([[152, 3]]);
+    await expect(status(a)).toContainText("Alles gesendet");
+    await enter(a, "");
+    await expect.poll(server).toEqual([]);
+    await enter(a, "153");
+    await expect.poll(server).toEqual([[153, 5]]);
+  });
+
+  test("Während des Sendens geleert, dann ohne neuen Abruf neu eingegeben: kein Konflikt (#454)", async () => {
+    await b.close();
+    await a.route(`**/api/test-days/${id}`, (r) => r.fulfill({ status: 503, json: {} }));
+    let release = () => {};
+    const held = new Promise<void>((r) => { release = r; });
+    await a.route(RESULTS, async (r) => { const res = await r.fetch(); await held; await r.fulfill({ response: res }); }, { times: 1 });
+    await enter(a, "150");
+    await expect.poll(server).toEqual([[150, 1]]);
+    await enter(a, "");
+    await queued(undefined);
+    release();
+    await expect.poll(server).toEqual([]);
+    await expect(status(a)).toContainText("Alles gesendet");
+    await enter(a, "152");
+    await expect.poll(server).toEqual([[152, 3]]);
+  });
+
   test("Schnelle Korrekturen in einem Fenster melden keinen Konflikt", async () => {
     for (const v of ["150", "151", "152"]) await enter(a, v);
     await expect(status(a)).toContainText("Alles gesendet");

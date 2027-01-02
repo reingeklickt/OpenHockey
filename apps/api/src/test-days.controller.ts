@@ -14,6 +14,7 @@ import { AuthGuard } from "./auth.guard";
 import { csvCell, csvHash, parseTestCsv } from "./csv-import";
 import { invalidInput, parse, pgCode, requireActor, uuidPipe } from "./http";
 import { RequiresModule } from "./module-key";
+import { clearAttempt, clearedAttempts, clearedRevision, withRevisions } from "./test-attempts";
 import { DB } from "./tokens";
 import { programsOf } from "./test-programs.controller";
 import { teamContext, testClubSettings } from "./test-targets";
@@ -138,6 +139,11 @@ export class TestDaysController {
     return base !== undefined ? base === existing.revision : existing.recordedBy === a.userId && existing.revision === 1;
   }
 
+  /** 409 für ein Feld, das inzwischen leer ist (`value: null`), mit dessen Stand. */
+  private cleared(revision: number) {
+    return new ConflictException({ message: "Inzwischen wurde dieser Versuch geleert.", code: "changed", value: null, revision, own: false });
+  }
+
   private assertOpen(d: Day) {
     if (d.closedAt) throw new ConflictException({ message: "Der Testtag ist abgeschlossen.", code: "closed" });
   }
@@ -193,6 +199,8 @@ export class TestDaysController {
       tests: tests.map(({ id: _id, ...t }) => t),
       players: await this.participants(this.db, d),
       results: (await this.results(this.db, d.id)).map((r) => ({ playerId: r.playerId, key: keyOf.get(r.metricId) ?? "", attempt: r.attempt, value: r.value, revision: r.revision })),
+      // #454: Felder, die schon einmal einen Wert hatten. Eine neue Eingabe nennt diesen Stand.
+      cleared: (await clearedAttempts(this.db, d.id)).filter((r) => keyOf.has(r.metricId)).map((r) => ({ playerId: r.playerId, key: keyOf.get(r.metricId)!, attempt: r.attempt, revision: r.revision })),
       canManage: this.may(a, "test:manage", d.teamId),
       canRecord: this.may(a, "test:record", d.teamId),
       serverTime: new Date().toISOString(),
@@ -289,7 +297,8 @@ export class TestDaysController {
 
   /**
    * Versuch eintragen oder ändern. Idempotent: derselbe Wert noch einmal ändert nichts. Ein anderer Wert ersetzt eine vorhandene Zeile
-   * nur, wenn `baseRevision` deren Stand trifft; sonst 409 mit dem aktuellen Wert (altes Handy überschreibt keine Korrektur).
+   * nur, wenn `baseRevision` deren Stand trifft; sonst 409 mit dem aktuellen Wert (altes Handy überschreibt keine Korrektur). Dasselbe gilt
+   * für ein leeres Feld: Ein geleerter Versuch kommt nur zurück, wenn die Eingabe das Leeren kannte (#454).
    */
   @Put("test-days/:id/results/:playerId/:key/:attempt")
   @UseGuards(ThrottlerGuard)
@@ -315,11 +324,12 @@ export class TestDaysController {
         await tx.update(s.measurements).set({ value: String(v.value), revision, recordedBy: a.userId, recordedAt: new Date() }).where(eq(s.measurements.id, existing.id));
         return { value: v.value, revision, created: false };
       }
-      await tx.insert(s.measurements).values({
-        clubId: a.clubId, metricId: test.id, playerId, measuredAt: noonOf(locked!.heldOn), value: String(v.value), source: "manual",
-        recordedBy: a.userId, testDayId: id, attempt, revision: 1,
-      });
-      return { value: v.value, revision: 1, created: true };
+      const slot = { testDayId: id, playerId, metricId: test.id, attempt };
+      const empty = await clearedRevision(tx, slot);
+      if ((v.baseRevision ?? 0) !== empty) throw this.cleared(empty);
+      const [row] = await withRevisions(tx, [slot]);
+      await tx.insert(s.measurements).values({ ...row!, clubId: a.clubId, measuredAt: noonOf(locked!.heldOn), value: String(v.value), source: "manual", recordedBy: a.userId });
+      return { value: v.value, revision: row!.revision, created: true };
     });
   }
 
@@ -337,12 +347,11 @@ export class TestDaysController {
       this.assertOpen(locked!);
       const [existing] = await tx.select().from(s.measurements).where(and(eq(s.measurements.testDayId, id), eq(s.measurements.playerId, playerId),
         eq(s.measurements.metricId, test.id), eq(s.measurements.attempt, attempt))).for("update");
-      if (!existing) throw new NotFoundException();
+      if (!existing) throw new NotFoundException({ message: "Dieser Versuch ist schon leer.", revision: await clearedRevision(tx, { testDayId: id, playerId, metricId: test.id, attempt }) });
       if (!this.mayReplace(a, existing, revision)) {
         throw new ConflictException({ message: "Inzwischen hat jemand diesen Versuch geändert.", code: "changed", value: Number(existing.value), revision: existing.revision, own: existing.recordedBy === a.userId });
       }
-      await tx.delete(s.measurements).where(eq(s.measurements.id, existing.id));
-      return { ok: true };
+      return { ok: true, revision: await clearAttempt(tx, { ...existing, testDayId: id, attempt }) };
     });
   }
 
@@ -431,10 +440,10 @@ export class TestDaysController {
         const [locked] = await tx.select().from(s.testDays).where(eq(s.testDays.id, id)).for("update");
         this.assertOpen(locked!);
         const at = noonOf(locked!.heldOn);
+        const fresh = await withRevisions(tx, todo.filter((v) => v.status === "new").map((v) => ({ testDayId: id, playerId: v.playerId, metricId: v.testId, attempt: v.attempt, value: String(v.value) })));
+        for (const v of fresh) await tx.insert(s.measurements).values({ ...v, clubId: a.clubId, measuredAt: at, source: "manual", recordedBy: a.userId });
         for (const v of todo) {
-          if (v.status === "new") {
-            await tx.insert(s.measurements).values({ clubId: a.clubId, metricId: v.testId, playerId: v.playerId, measuredAt: at, value: String(v.value), source: "manual", recordedBy: a.userId, testDayId: id, attempt: v.attempt, revision: 1 });
-          } else {
+          if (v.status === "overwrite") {
             const done = await tx.update(s.measurements).set({ value: String(v.value), revision: sql`${s.measurements.revision} + 1`, recordedBy: a.userId, recordedAt: new Date() })
               .where(and(eq(s.measurements.testDayId, id), eq(s.measurements.playerId, v.playerId), eq(s.measurements.metricId, v.testId), eq(s.measurements.attempt, v.attempt), eq(s.measurements.revision, v.revision!)))
               .returning({ id: s.measurements.id });

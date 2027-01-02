@@ -2013,6 +2013,28 @@ export const measurements = pgTable(
 );
 
 /**
+ * #454: Stand eines geleerten Versuchs am Testtag, damit eine alte Eingabe den gelöschten Wert nicht zurückholt. Kein Messwert, keine
+ * handelnde Person. Die Zeile verschwindet mit dem nächsten Wert und mit dem Testtag.
+ */
+export const testAttemptClears = pgTable(
+  "test_attempt_clears",
+  {
+    clubId: uuid("club_id").notNull(),
+    testDayId: uuid("test_day_id").notNull(),
+    playerId: uuid("player_id").notNull(),
+    metricId: uuid("metric_id").notNull(),
+    attempt: integer("attempt").notNull(),
+    revision: integer("revision").notNull(),
+  },
+  (t) => [
+    primaryKey({ columns: [t.testDayId, t.playerId, t.metricId, t.attempt] }),
+    foreignKey({ columns: [t.testDayId, t.clubId], foreignColumns: [testDays.id, testDays.clubId], name: "test_attempt_clears_day_club_fk" }).onDelete("cascade"),
+    foreignKey({ columns: [t.playerId, t.clubId], foreignColumns: [players.id, players.clubId], name: "test_attempt_clears_player_club_fk" }).onDelete("cascade"),
+    foreignKey({ columns: [t.metricId, t.clubId], foreignColumns: [metricDefinitions.id, metricDefinitions.clubId], name: "test_attempt_clears_metric_club_fk" }).onDelete("cascade"),
+  ],
+);
+
+/**
  * M15 Teil B: Spielereignisse als Rohdaten. Die ID kommt vom Gerät (Nachsenden ohne Doppelte); Löschen = Markieren.
  * `strength` immer aus Sicht des eigenen Teams. `revision` zählt Änderungen (Korrektur im Spielbericht gegen altes Handy).
  */

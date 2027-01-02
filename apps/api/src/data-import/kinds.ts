@@ -11,6 +11,7 @@ import { addLicenses, invitePerson, mergeLicenses, type Grants } from "../admin.
 import { parseDecimal } from "../csv-import";
 import { parse } from "../http";
 import { findPass, holdPlayer } from "../passes";
+import { withRevisions } from "../test-attempts";
 import { exerciseScope } from "../training.controller";
 import { dotted, nameKey, nextDay, pickPlayer, RowError, sameName, type ImportContext, type ImportKind, type ImportRow, type Team } from "./framework";
 import { members } from "./members";
@@ -576,9 +577,9 @@ const tests: ImportKind = {
     const fresh = plan.filter((p) => !known.has(`${dayIds.get(p.dayKey)}|${p.playerId}|${p.metric.id}|${p.attempt}`));
     const closed = fresh.find((p) => p.old?.closedAt);
     if (closed) { ctx.errors.push({ line: closed.row.line, message: "Der Testtag ist abgeschlossen." }); return; }
-    await insertAll(fresh.map((p) => ({
+    await insertAll(await withRevisions(ctx.tx, fresh.map((p) => ({
       clubId, metricId: p.metric.id, playerId: p.playerId, measuredAt: new Date(`${p.day}T12:00:00Z`), value: String(p.value), testDayId: dayIds.get(p.dayKey)!, attempt: p.attempt, recordedBy: userId,
-    })), (part) => ctx.tx.insert(s.measurements).values(part));
+    }))), (part) => ctx.tx.insert(s.measurements).values(part));
     ctx.counts.new += fresh.length;
     ctx.counts.exists += plan.length - fresh.length;
   },

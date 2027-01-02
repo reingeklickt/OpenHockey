@@ -519,6 +519,13 @@
       "when": 1798838722058,
       "tag": "0073_finanzen",
       "breakpoints": true
+    },
+    {
+      "idx": 74,
+      "version": "7",
+      "when": 1798865136042,
+      "tag": "0074_testversuche_geleert",
+      "breakpoints": true
     }
   ]
 }

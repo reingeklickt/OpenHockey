@@ -1,8 +1,8 @@
-import { Body, Controller, Delete, ForbiddenException, Get, HttpCode, Inject, NotFoundException, Param, Patch, Post, Put, Query, Req, UseGuards } from "@nestjs/common";
+import { BadRequestException, Body, Controller, Delete, ForbiddenException, Get, HttpCode, Inject, NotFoundException, Param, Patch, Post, Put, Query, Req, UseGuards } from "@nestjs/common";
 import { ApiTags } from "@nestjs/swagger";
 import { and, asc, desc, eq, inArray, isNull } from "drizzle-orm";
 import {
-  can, fitnessStatusSchema, healthRecordCreateSchema, healthRecordPatchSchema, healthTreatmentSchema, HEALTH_PURPOSE, mayGrantAs, visiblePlayerIds,
+  can, fitnessStatusSchema, healthRecordCreateSchema, healthDatesConflict, healthRecordPatchSchema, healthTreatmentSchema, HEALTH_PURPOSE, mayGrantAs, visiblePlayerIds,
   type ActorContext, type HealthLogAction,
 } from "@openhockey/shared";
 import { playerTeamIdsAt, schema as s, teamPlayersAt, writeWithAudit, type Db, type Tx } from "@openhockey/db";
@@ -91,7 +91,7 @@ export class PlayerHealthController {
     const allowed = players.filter((p) => consent.get(p.id) === "ok").map((p) => p.id);
     const status = await this.statusOf(allowed);
     const open = canRecord ? await this.db.transaction(async (tx) => {
-      const recs = (await healthRecordsOf(tx, allowed)).filter((r) => !r.closedOn);
+      const recs = (await healthRecordsOf(tx, allowed)).filter((r) => !r.closedOn || healthDatesConflict(r)); // Widersprüchliche Daten (#455) auch nach dem Abschluss, damit sie jemand klärt.
       await logHealthAccess(tx, a.clubId, a.userId, [...new Set(recs.map((r) => r.playerId))], "view_list");
       return recs;
     }) : [];
@@ -99,7 +99,7 @@ export class PlayerHealthController {
       canRecord,
       players: players.map((p) => ({
         playerId: p.id, name: `${p.firstName} ${p.lastName}`.trim(), status: status.get(p.id)?.status ?? null, until: status.get(p.id)?.until ?? null,
-        ...(canRecord ? { consent: consent.get(p.id) === "ok", open: open.filter((r) => r.playerId === p.id).map((r) => ({ id: r.id, kind: r.kind, title: r.title, occurredOn: r.occurredOn })) } : {}),
+        ...(canRecord ? { consent: consent.get(p.id) === "ok", open: open.filter((r) => r.playerId === p.id).map((r) => ({ id: r.id, kind: r.kind, title: r.title, occurredOn: r.occurredOn, datesConflict: healthDatesConflict(r) })) } : {}),
       })),
     };
   }
@@ -174,9 +174,22 @@ export class PlayerHealthController {
     const now = new Date();
     const { r, p } = await this.recordFor(a, id, now);
     const v = parse(healthRecordPatchSchema, body);
+    // Ein Zahlendreher nach vorn schöbe das Löschen um Jahre hinaus. „Heute“ kommt vom Gerät, deshalb zählt der späteste Kalendertag der Welt (UTC+14).
+    if (v.closedOn && v.closedOn > new Date(now.getTime() + 14 * 3_600_000).toISOString().slice(0, 10)) {
+      throw new BadRequestException({ message: "Bitte Eingaben prüfen.", details: ["closedOn: Das Datum liegt in der Zukunft"] });
+    }
     if (!(await this.consentOk(a.clubId, p, now))) throw new ForbiddenException("Ohne gültige Einwilligung werden keine Werte gespeichert.");
-    await writeWithAudit(this.db, a, "health:record", { playerId: r.playerId, op: "update", recordId: id }, (tx) =>
-      tx.update(s.healthRecords).set({ ...v, ...(v.bodyRegion !== undefined ? { bodyRegion: v.bodyRegion || null } : {}), updatedAt: now }).where(eq(s.healthRecords.id, id)));
+    await writeWithAudit(this.db, a, "health:record", { playerId: r.playerId, op: "update", recordId: id }, async (tx) => {
+      // #455: Der Gesamtstand zählt, nicht das einzelne Feld. Gesperrt gelesen, damit zwei gleichzeitige Änderungen nicht zusammen einen Widerspruch ergeben.
+      const [cur] = await tx.select({ occurredOn: s.healthRecords.occurredOn, closedOn: s.healthRecords.closedOn }).from(s.healthRecords).where(eq(s.healthRecords.id, id)).for("update");
+      if (!cur) throw new NotFoundException();
+      if (healthDatesConflict({ occurredOn: v.occurredOn ?? cur.occurredOn, closedOn: v.closedOn === undefined ? cur.closedOn : v.closedOn })) {
+        const text = "Der Abschluss darf nicht vor dem Beginn liegen.";
+        const sent = (["occurredOn", "closedOn"] as const).filter((f) => v[f] !== undefined);
+        throw new BadRequestException({ message: "Bitte Eingaben prüfen.", details: sent.length ? sent.map((f) => `${f}: ${text}`) : [text] });
+      }
+      await tx.update(s.healthRecords).set({ ...v, ...(v.bodyRegion !== undefined ? { bodyRegion: v.bodyRegion || null } : {}), updatedAt: now }).where(eq(s.healthRecords.id, id));
+    });
     return { ok: true };
   }
 

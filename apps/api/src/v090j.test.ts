@@ -169,6 +169,71 @@ describe("v0.9.0 Teil J: Gesundheit", () => {
     expect(left.map((x) => x.title)).toEqual(["Erkältung"]);
   });
 
+  it("#455 Abschluss vor dem Beginn: abgelehnt bei jeder Änderung, Altbestand bleibt bis zur Klärung und steht in der Teamübersicht", async () => {
+    const physio = await login("physio@dummy.test");
+    const create = async (title: string) => (await send(physio, "post", `/players/${ben}/health/records`, { kind: "other", title, occurredOn: "2026-12-30" }).expect(201)).body.id as string;
+    const row = async (id: string) => (await db.select().from(s.healthRecords).where(eq(s.healthRecords.id, id)))[0];
+    const patch = (id: string, body: object) => send(physio, "patch", `/health/records/${id}`, body);
+    const id = await create("Fristtest");
+    await send(physio, "post", `/health/records/${id}/treatments`, { treatedOn: "2026-12-30", note: "Verlauf" }).expect(201);
+    const text = "Der Abschluss darf nicht vor dem Beginn liegen.";
+    const audits = async () => (await db.select().from(s.auditLog).where(eq(s.auditLog.action, "health:record"))).length;
+    const before = [await row(id), await audits()];
+    expect((await patch(id, { closedOn: "2025-12-31", title: "Anders" }).expect(400)).body.details).toEqual([`closedOn: ${text}`]);
+    expect([await row(id), await audits()]).toEqual(before); // nichts gespeichert, nichts protokolliert
+    await patch(id, { closedOn: "2026-12-30" }).expect(200); // gleicher Tag geht
+    expect((await patch(id, { occurredOn: "2026-12-31" }).expect(400)).body.details).toEqual([`occurredOn: ${text}`]);
+    expect((await patch(id, { occurredOn: "2026-12-31", closedOn: "2026-12-30" }).expect(400)).body.details).toEqual([`occurredOn: ${text}`, `closedOn: ${text}`]);
+    expect(await row(id)).toEqual(expect.objectContaining({ occurredOn: "2026-12-30", closedOn: "2026-12-30" }));
+    await patch(id, { closedOn: null }).expect(200);
+    // QA 02.01.: Ein Abschluss in der Zukunft (Zahlendreher im Jahr) nähme den Eintrag aus der Übersicht und schöbe das Löschen um Jahre hinaus.
+    expect((await patch(id, { closedOn: "2099-12-30" }).expect(400)).body.details).toEqual(["closedOn: Das Datum liegt in der Zukunft"]);
+    expect((await row(id))!.closedOn).toBeNull();
+    // Gegenläufig und gleichzeitig: jede Änderung für sich ist gültig, zusammen nicht. Genau eine kommt durch.
+    for (let i = 0; i < 5; i++) {
+      await db.update(s.healthRecords).set({ occurredOn: "2026-12-10", closedOn: "2026-12-20" }).where(eq(s.healthRecords.id, id));
+      const both = await Promise.all([patch(id, { occurredOn: "2026-12-18" }), patch(id, { closedOn: "2026-12-12" })]);
+      expect(both.map((r) => r.status).sort()).toEqual([200, 400]);
+    }
+
+    // Altbestand: am Server vorbei widersprüchlich gespeichert, dazu zwei richtige Einträge an der Fristgrenze.
+    const [due, kept] = [await create("Fällig"), await create("Noch nicht")];
+    await db.update(s.healthRecords).set({ occurredOn: "2026-12-30", closedOn: "2025-12-31" }).where(eq(s.healthRecords.id, id));
+    await db.update(s.healthRecords).set({ occurredOn: "2025-12-31", closedOn: "2025-12-31" }).where(eq(s.healthRecords.id, due));
+    await db.update(s.healthRecords).set({ occurredOn: "2025-12-31", closedOn: "2026-01-01" }).where(eq(s.healthRecords.id, kept));
+    await retention(db, new Date("2027-01-01T12:00:00Z"));
+    expect(await row(due)).toBeUndefined();
+    expect(await row(kept)).toBeDefined();
+    expect(await row(id)).toEqual(expect.objectContaining({ occurredOn: "2026-12-30", closedOn: "2025-12-31" }));
+    expect(await db.select().from(s.healthTreatments).where(eq(s.healthTreatments.recordId, id))).toHaveLength(1);
+    const open = async () => (await physio.get(`/teams/${ids.u11}/health`).expect(200)).body.players.flatMap((p: { open: { id: string }[] }) => p.open).find((r: { id: string }) => r.id === id);
+    expect(await open()).toEqual(expect.objectContaining({ datesConflict: true }));
+    // Ohne laufendes Team kann niemand mehr klären: dann 12 Monate nach der letzten Änderung, mit Team nie.
+    const DAY = 86400_000;
+    const [gone] = await db.insert(s.players).values({ clubId: ids.clubId, firstName: "Fritz", lastName: "Früher", birthDate: "2000-01-01" }).returning();
+    await db.insert(s.teamMemberships).values({ playerId: gone!.id, teamId: ids.u11, validFrom: new Date("2026-08-01T00:00:00Z"), validTo: new Date("2026-12-31T00:00:00Z") });
+    const changed = new Date("2027-01-01T00:00:00Z");
+    const [old] = await db.insert(s.healthRecords).values({ clubId: ids.clubId, playerId: gone!.id, kind: "other", title: "Ohne Team", occurredOn: "2026-12-30", closedOn: "2025-12-31", updatedAt: changed }).returning();
+    await db.update(s.healthRecords).set({ updatedAt: changed }).where(eq(s.healthRecords.id, id));
+    await retention(db, new Date(changed.getTime() + 364 * DAY));
+    expect(await row(old!.id)).toBeDefined();
+    await retention(db, new Date(changed.getTime() + 366 * DAY));
+    expect(await row(old!.id)).toBeUndefined();
+    expect(await row(id)).toBeDefined();
+    await db.delete(s.teamMemberships).where(eq(s.teamMemberships.playerId, gone!.id));
+    await db.delete(s.players).where(eq(s.players.id, gone!.id));
+    await patch(id, { title: "Nur der Titel" }).expect(400); // erst die Daten klären
+    await patch(id, { closedOn: "2026-12-31" }).expect(200);
+    expect(await open()).toBeUndefined();
+    // Geklärt läuft die Frist normal ab, der Verlauf fällt mit.
+    await retention(db, new Date("2027-12-31T12:00:00Z"));
+    expect(await row(id)).toBeDefined();
+    await retention(db, new Date("2028-01-01T12:00:00Z"));
+    expect(await row(id)).toBeUndefined();
+    expect(await db.select().from(s.healthTreatments).where(eq(s.healthTreatments.recordId, id))).toHaveLength(0);
+    await db.delete(s.healthRecords).where(eq(s.healthRecords.id, kept));
+  });
+
   it("Einwilligung gilt nicht mehr (eigenes Konto ohne eigene Zustimmung): Physio sieht keine Einträge, gelöscht wird nichts", async () => {
     const physio = await login("physio@dummy.test");
     const p1 = await login("eltern1@dummy.test");
