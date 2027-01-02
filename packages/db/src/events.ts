@@ -7,15 +7,15 @@ import { staffActiveAt } from "./staff";
 
 type Q = Db | Tx;
 
-/** Spieler, die zum Zeitpunkt `at` im Team sind (Spielerzeile ohne anonymisierte). */
-export async function teamPlayersAt(q: Q, teamId: string, at: Date) {
+/** Spieler, die zum Zeitpunkt `at` (oder irgendwann bis `until`, dann je Mitgliedschaft eine Zeile) im Team sind (ohne anonymisierte). */
+export async function teamPlayersAt(q: Q, teamId: string, at: Date, until = at) {
   return q
     .select({ id: s.players.id, firstName: s.players.firstName, lastName: s.players.lastName, birthDate: s.players.birthDate, userId: s.players.userId, position: s.players.position })
     .from(s.teamMemberships)
     .innerJoin(s.players, eq(s.players.id, s.teamMemberships.playerId))
     .where(and(
       eq(s.teamMemberships.teamId, teamId),
-      lte(s.teamMemberships.validFrom, at),
+      lte(s.teamMemberships.validFrom, until),
       or(isNull(s.teamMemberships.validTo), gt(s.teamMemberships.validTo, at)),
       isNull(s.players.anonymizedAt),
     ));

@@ -6,7 +6,7 @@ import { ThrottlerGuard } from "@nestjs/throttler";
 import { and, asc, desc, eq, gte, inArray, lte, sql } from "drizzle-orm";
 import { z } from "zod";
 import {
-  can, localDate, METRIC_KEY, ratingCorrectionSchema, ratingPreviewSchema, suggestProgram, testAge, testAttemptSchema, testDayCreateSchema, testDayPatchSchema, testImportSchema, testValueProblem,
+  addDaysKeepLocalTime, can, localDate, localToUtc, METRIC_KEY, ratingCorrectionSchema, ratingPreviewSchema, suggestProgram, testAge, testAttemptSchema, testDayCreateSchema, testDayPatchSchema, testImportSchema, testValueProblem,
   type ActorContext, type MetricDefinition,
 } from "@openhockey/shared";
 import {
@@ -112,7 +112,10 @@ export class TestDaysController {
       const [ev] = await q.select().from(s.events).where(eq(s.events.id, d.eventId));
       roster = ev ? await invitedPlayersAt(q, { id: ev.id, teamId: ev.teamId, subgroupId: ev.subgroupId, startsAt: ev.startsAt }) : [];
     } else {
-      roster = await teamPlayersAt(q, d.teamId, noonOf(d.heldOn));
+      // #497: Wer an diesem Kalendertag (Vereinszeit) irgendwann im Team ist, auch nachmittags aufgenommen oder vormittags gewechselt.
+      const tz = await clubTimezone(q, d.clubId), start = localToUtc(`${d.heldOn}T00:00`, tz);
+      const during = await teamPlayersAt(q, d.teamId, start, new Date(addDaysKeepLocalTime(start, 1, tz).getTime() - 1));
+      roster = [...new Map(during.map((p) => [p.id, p])).values()];
       if (d.subgroupId) {
         const members = new Set((await q.select({ p: s.teamSubgroupMembers.playerId }).from(s.teamSubgroupMembers)
           .where(eq(s.teamSubgroupMembers.subgroupId, d.subgroupId))).map((r) => r.p));
