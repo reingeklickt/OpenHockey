@@ -1,7 +1,7 @@
 import { ConflictException, NotFoundException } from "@nestjs/common";
 import { and, eq, inArray, isNull, sql } from "drizzle-orm";
 import { eventRangeError, inIceSlot, localDate, type ActorContext, type UpdateEventInput } from "@openhockey/shared";
-import { enqueueEventNotifications, eventRecipients, invitedSql, schema as s, venueConflicts, type Db, type Recipient, type Tx } from "@openhockey/db";
+import { dropUnusedRatings, enqueueEventNotifications, eventRecipients, invitedSql, schema as s, venueConflicts, type Db, type Recipient, type Tx } from "@openhockey/db";
 import { releaseWithoutAccess } from "./event-release";
 import { invalidInput } from "./http";
 import { assertModule } from "./module-key";
@@ -60,6 +60,7 @@ async function moveTestDays(tx: Tx, eventId: string, day: string) {
   const used = new Set((await tx.selectDistinct({ id: s.measurements.testDayId }).from(s.measurements).where(inArray(s.measurements.testDayId, open))).map((m) => m.id));
   const free = open.filter((id) => !used.has(id));
   if (free.length) await tx.update(s.testDays).set({ heldOn: day }).where(inArray(s.testDays.id, free));
+  await dropUnusedRatings(tx, free); // #321: Maßstäbe geleerter Werte galten für den alten Tag
   return free.length;
 }
 

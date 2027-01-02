@@ -1,6 +1,8 @@
 import { asc, eq, inArray } from "drizzle-orm";
 import { DEFAULT_AGE_CLASSES, type AgeClass, type TargetPosition, type TargetRow, type TestAgeBasis } from "@openhockey/shared";
-import { schema as s, type Db, type Tx } from "@openhockey/db";
+import type { Db } from "./client";
+import * as s from "./schema";
+import type { Tx } from "./write";
 
 /**
  * M21 Teil A (docs/M21-Plan.md): Richtwerte, Altersbezug und Altersklassen an einer Stelle, damit Katalog, Profil, Teamvergleich und
@@ -29,12 +31,15 @@ export async function testClubSettings(q: Db | Tx, clubId: string): Promise<{ ag
   return { ageBasis: (cs?.basis as TestAgeBasis | undefined) ?? "class", ageClasses: custom ? cs!.classes! : [...DEFAULT_AGE_CLASSES], custom };
 }
 
+export interface TeamContext { seasonStart: string | null; areaId: string | null; areaName: string | null }
+
 /** Saisonbeginn und Bereich je Team (für das Jahrgangsalter und Richtwerte je Bereich). */
-export async function teamContext(q: Db | Tx, teamIds: string[]): Promise<Map<string, { seasonStart: string | null; areaId: string | null }>> {
-  const out = new Map<string, { seasonStart: string | null; areaId: string | null }>();
+export async function teamContext(q: Db | Tx, teamIds: string[]): Promise<Map<string, TeamContext>> {
+  const out = new Map<string, TeamContext>();
   if (!teamIds.length) return out;
-  const rows = await q.select({ id: s.teams.id, areaId: s.teams.areaId, start: s.seasons.startDate }).from(s.teams)
+  const rows = await q.select({ id: s.teams.id, areaId: s.teams.areaId, areaName: s.areas.name, start: s.seasons.startDate }).from(s.teams)
+    .leftJoin(s.areas, eq(s.areas.id, s.teams.areaId))
     .leftJoin(s.seasons, eq(s.seasons.id, s.teams.seasonId)).where(inArray(s.teams.id, [...new Set(teamIds)]));
-  for (const r of rows) out.set(r.id, { seasonStart: r.start ?? null, areaId: r.areaId });
+  for (const r of rows) out.set(r.id, { seasonStart: r.start ?? null, areaId: r.areaId, areaName: r.areaName });
   return out;
 }

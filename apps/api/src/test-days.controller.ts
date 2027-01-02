@@ -6,10 +6,12 @@ import { ThrottlerGuard } from "@nestjs/throttler";
 import { and, asc, desc, eq, gte, inArray, lte, sql } from "drizzle-orm";
 import { z } from "zod";
 import {
-  can, localDate, METRIC_KEY, suggestProgram, testAge, testAttemptSchema, testDayCreateSchema, testDayPatchSchema, testImportSchema, testValueProblem,
+  can, localDate, METRIC_KEY, ratingCorrectionSchema, ratingPreviewSchema, suggestProgram, testAge, testAttemptSchema, testDayCreateSchema, testDayPatchSchema, testImportSchema, testValueProblem,
   type ActorContext, type MetricDefinition,
 } from "@openhockey/shared";
-import { invitedPlayersAt, schema as s, teamPlayersAt, writeWithAudit, type Db, type Tx } from "@openhockey/db";
+import {
+  correctRatings, dropUnusedRatings, invitedPlayersAt, ratingChanges, recordRatings, schema as s, teamContext, teamPlayersAt, testClubSettings, writeWithAudit, type Db, type Tx, type Yardstick,
+} from "@openhockey/db";
 import { AuthGuard } from "./auth.guard";
 import { csvCell, csvHash, parseTestCsv } from "./csv-import";
 import { clubTimezone } from "./event-access";
@@ -18,9 +20,9 @@ import { RequiresModule } from "./module-key";
 import { clearAttempt, clearedAttempts, clearedRevision, withRevisions } from "./test-attempts";
 import { DB } from "./tokens";
 import { programsOf } from "./test-programs.controller";
-import { teamContext, testClubSettings } from "./test-targets";
 
 type Day = typeof s.testDays.$inferSelect;
+type ActorRequest = Parameters<typeof requireActor>[0];
 type Recorded = Extract<MetricDefinition, { kind: "recorded" }>;
 type TestAction = "test:manage" | "test:record" | "test:view";
 
@@ -153,6 +155,10 @@ export class TestDaysController {
     if (d.closedAt) throw new ConflictException({ message: "Der Testtag ist abgeschlossen.", code: "closed" });
   }
 
+  private assertClosed(d: Day) {
+    if (!d.closedAt) throw new ConflictException({ message: "Den Maßstab kann man erst berichtigen, wenn der Testtag abgeschlossen ist.", code: "open" });
+  }
+
   /** #382: Kalendertag des Termins in Vereinszeit, null ohne Termin. Weicht er von `heldOn` ab, zeigt die Oberfläche beide. */
   private async eventDay(q: Db | Tx, d: Pick<Day, "eventId" | "clubId">) {
     if (!d.eventId) return null;
@@ -283,9 +289,10 @@ export class TestDaysController {
         .where(and(eq(s.metricDefinitions.clubId, a.clubId), eq(s.metricDefinitions.category, "test"), inArray(s.metricDefinitions.key, v.metricKeys)));
     }
     return writeWithAudit(this.db, a, "test:manage", { op: "test_day_update", testDayId: id, ...v }, async (tx) => {
-      // Gesperrt gelesen: Der Termin kann den Testtag seit der Prüfung oben verschoben haben.
-      const [now] = v.heldOn ? await tx.select().from(s.testDays).where(eq(s.testDays.id, id)).for("update") : [d];
+      // Gesperrt gelesen: Seit der Prüfung oben kann der Termin den Testtag verschoben oder jemand ihn abgeschlossen haben.
+      const [now] = await tx.select().from(s.testDays).where(eq(s.testDays.id, id)).for("update");
       if (!now) throw new NotFoundException();
+      if (now.closedAt && v.closed !== false && (v.metricKeys || v.heldOn)) throw new ConflictException({ message: "Der Testtag ist abgeschlossen. Bitte erst wieder öffnen.", code: "closed" });
       const newDate = v.heldOn && v.heldOn !== now.heldOn ? v.heldOn : null;
       if (now.eventId && newDate) {
         // #382: Das Datum kommt vom Termin. Ihm folgen darf ein Testtag nur ohne Werte.
@@ -295,16 +302,81 @@ export class TestDaysController {
       }
       const set = {
         ...(v.name === undefined ? {} : { name: v.name }), ...(newDate ? { heldOn: newDate } : {}),
-        ...(v.closed === undefined ? {} : { closedAt: v.closed ? (d.closedAt ?? new Date()) : null }),
+        ...(v.closed === undefined ? {} : { closedAt: v.closed ? (now.closedAt ?? new Date()) : null }),
       };
       if (Object.keys(set).length) await tx.update(s.testDays).set(set).where(eq(s.testDays.id, id));
       if (newDate) await tx.update(s.measurements).set({ measuredAt: noonOf(newDate) }).where(eq(s.measurements.testDayId, id));
+      if (newDate) await dropUnusedRatings(tx, [id]); // #321: Maßstäbe geleerter Werte galten für den alten Tag
       if (tests && v.metricKeys) {
         const byKey = new Map(tests.map((t) => [t.key, t.id]));
         await tx.delete(s.testDayMetrics).where(eq(s.testDayMetrics.testDayId, id));
         await tx.insert(s.testDayMetrics).values(v.metricKeys.map((k, i) => ({ testDayId: id, metricId: byKey.get(k)!, clubId: a.clubId, sort: (i + 1) * 10 })));
       }
+      // #321: Abschließen hält fest, nach welchem Maßstab die Werte bewertet sind.
+      if (v.closed && !now.closedAt) await recordRatings(tx, { ...now, heldOn: newDate ?? now.heldOn }, a.userId);
       return { ok: true };
+    });
+  }
+
+  // ---------- Maßstab der Bewertung (#321) ----------
+
+  /** Stand und Korrekturen des Maßstabs, für den Trainerstab. Gründe stehen nur hier. */
+  @Get("test-days/:id/ratings")
+  async ratings(@Param("id", uuidPipe()) id: string, @Req() req: ActorRequest) {
+    const a = requireActor(req);
+    const d = await this.day(a, id);
+    const r = s.testRatings;
+    const rows = await this.db.select({ at: r.recordedAt, parts: r.corrected, reason: r.reason, first: sql<boolean>`bool_and(${r.version} = 1)`, values: sql<number>`count(*)::int`, players: sql<number>`count(distinct ${r.playerId})::int` })
+      .from(r).where(eq(r.testDayId, id)).groupBy(r.recordedAt, r.corrected, r.reason).orderBy(asc(r.recordedAt));
+    const first = rows.find((x) => x.first);
+    return {
+      state: d.ratingUnknown ? "unknown" : first ? "recorded" : d.closedAt ? "empty" : "open", recordedAt: first?.at ?? null,
+      corrections: rows.filter((x) => !x.first).map(({ at, parts, reason, values, players }) => ({ at, parts: parts ?? [], reason, values, players })),
+      canCorrect: this.may(a, "test:manage", d.teamId) && !d.ratingUnknown && !!first && d.closedAt !== null,
+    };
+  }
+
+  /** Vorschau einer Korrektur: je Athlet und Test der festgehaltene und der berichtigte Maßstab. Speichert nichts. */
+  @Post("test-days/:id/ratings/preview")
+  @HttpCode(200)
+  async previewRatings(@Param("id", uuidPipe()) id: string, @Body() body: unknown, @Req() req: ActorRequest) {
+    const a = requireActor(req);
+    const d = await this.day(a, id, "test:manage");
+    const v = parse(ratingPreviewSchema, body);
+    this.assertClosed(d);
+    return this.db.transaction(async (tx) => {
+      const { hash, changes } = await ratingChanges(tx, d, v.parts);
+      const ids = [...new Set(changes.map((c) => c.playerId))], metricIds = [...new Set(changes.map((c) => c.metricId))];
+      const players = ids.length ? await tx.select({ id: s.players.id, firstName: s.players.firstName, lastName: s.players.lastName }).from(s.players)
+        .where(inArray(s.players.id, ids)).orderBy(asc(s.players.lastName), asc(s.players.firstName)) : [];
+      const metrics = new Map((metricIds.length ? await tx.select().from(s.metricDefinitions).where(inArray(s.metricDefinitions.id, metricIds)) : []).map((m) => [m.id, m]));
+      const view = (y: Yardstick) => ({ target: y.target, age: y.age, ageBasis: y.ageBasis, position: y.position, areaName: y.areaName });
+      return {
+        hash,
+        players: players.map((p) => ({
+          ...p, changes: changes.filter((c) => c.playerId === p.id).map((c) => {
+            const m = metrics.get(c.metricId)!;
+            return { test: m.name, unit: m.unit, decimals: (m.definition as Recorded).decimals ?? 0, sort: m.sort, before: view(c.before), after: view(c.after) };
+          }).sort((x, y) => x.sort - y.sort).map(({ sort: _sort, ...c }) => c),
+        })),
+      };
+    });
+  }
+
+  /** Korrektur mit Grund als neue Version speichern; die erste Bewertung bleibt. Der Grund steht nicht im Protokoll (Freitext). */
+  @Post("test-days/:id/ratings/corrections")
+  async correct(@Param("id", uuidPipe()) id: string, @Body() body: unknown, @Req() req: ActorRequest) {
+    const a = requireActor(req);
+    await this.day(a, id, "test:manage");
+    const v = parse(ratingCorrectionSchema, body);
+    return writeWithAudit(this.db, a, "test:manage", { op: "test_rating_correct", testDayId: id, parts: v.parts, players: v.playerIds.length }, async (tx) => {
+      const [now] = await tx.select().from(s.testDays).where(eq(s.testDays.id, id)).for("update");
+      if (!now) throw new NotFoundException();
+      this.assertClosed(now);
+      const changed = await correctRatings(tx, now, v, a.userId);
+      if (changed === null) throw new ConflictException({ message: "Inzwischen hat sich etwas geändert. Bitte die Vorschau neu laden.", code: "changed" });
+      if (!changed) throw invalidInput("Für diese Auswahl ändert sich nichts");
+      return { changed };
     });
   }
 

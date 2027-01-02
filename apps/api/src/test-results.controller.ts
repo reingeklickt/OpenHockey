@@ -3,17 +3,18 @@ import { ApiTags } from "@nestjs/swagger";
 import { and, asc, eq, gte, inArray, isNotNull, isNull, lte } from "drizzle-orm";
 import { z } from "zod";
 import {
-  can, distribution, localDate, METRIC_KEY, TARGET_EXPORT_LABELS, MIN_GROUP, schedulePlayerIds, targetFor, targetGapPct, targetPositionOf, targetVerdict, testAge, testResult, testSettingsSchema, visibleTeamIds,
-  type ActorContext, type MetricDefinition, type TargetRow, type TestAgeBasis, type TestPick, type TestVisibility,
+  can, distribution, localDate, METRIC_KEY, TARGET_EXPORT_LABELS, MIN_GROUP, schedulePlayerIds, targetGapPct, targetVerdict, testAge, testResult, testSettingsSchema, visibleTeamIds,
+  type ActorContext, type MetricDefinition, type RatingState, type TestPick, type TestVisibility,
 } from "@openhockey/shared";
-import { playerTeamIdsAt, schema as s, writeWithAudit, type Db } from "@openhockey/db";
+import {
+  dayScales, playerTeamIdsAt, ratingOf, ratingsOf, schema as s, targetsOf, teamContext, testClubSettings, writeWithAudit, yardstickNow, yardstickOf, type DayScale, type Db, type TestRating, type Yardstick,
+} from "@openhockey/db";
 import { AuthGuard } from "./auth.guard";
 import { parse, requireActor, uuidPipe } from "./http";
 import { csvCell } from "./csv-import";
 import { requestLocale } from "./i18n-filter";
 import { RequiresModule } from "./module-key";
 import { DB } from "./tokens";
-import { targetsOf, teamContext, testClubSettings } from "./test-targets";
 
 type Recorded = Extract<MetricDefinition, { kind: "recorded" }>;
 type Better = "higher" | "lower" | "none";
@@ -22,18 +23,36 @@ type TestAction = "test:manage" | "test:record" | "test:view";
 const day = z.string().regex(/^\d{4}-\d{2}-\d{2}$/);
 const teamQuery = z.object({ from: day.optional(), to: day.optional(), metric: z.string().regex(METRIC_KEY).optional() }).strict();
 
-/**
- * M21 Teil A: Richtwert und Einstufung für einen gezählten Wert. Alter nach Vereinseinstellung (Jahrgang zum Saisonbeginn des Teams oder
- * Alter am Testtag), Richtwert je Position des Spielers und Bereich des Teams (genauester Treffer).
- */
-function judge(value: number | null, better: Better, targets: readonly TargetRow[], p: { birthDate: string; position: string | null }, heldOn: string,
-  basis: TestAgeBasis, team: { seasonStart: string | null; areaId: string | null } | undefined) {
-  const target = targetFor(targets, testAge(p.birthDate, heldOn, basis, team?.seasonStart ?? null), { position: targetPositionOf(p.position), areaId: team?.areaId ?? null });
-  if (!target) return null;
+const NO_RATING = { target: null, verdict: null, gapPct: null, rating: null, today: null };
+
+/** Urteil über einen Wert nach einem Maßstab, mit den Angaben, aus denen er sich ergibt. */
+function judge(value: number | null, better: Better, y: Yardstick) {
   return {
-    target: { value: target.value, minValue: target.minValue, label: target.label },
-    verdict: value !== null ? targetVerdict(value, target.value, better, target.minValue) : null,
-    gapPct: value !== null ? targetGapPct(value, target.value, better) : null,
+    target: y.target,
+    verdict: value !== null && y.target ? targetVerdict(value, y.target.value, better, y.target.minValue) : null,
+    gapPct: value !== null && y.target ? targetGapPct(value, y.target.value, better) : null,
+    basis: { age: y.age, ageBasis: y.ageBasis, position: y.position, areaName: y.areaName },
+  };
+}
+
+/**
+ * #321: Bewertung eines Werts am Testtag (`target`, `verdict`, `gapPct`, mit `rating` als Auskunft über ihren Stand) und getrennt davon die
+ * mit dem heutigen Maßstab (`today`). Am offenen Testtag ist noch nichts festgehalten, dort gilt der heutige vorläufig; ein
+ * Testtag, der ohne festgehaltenen Maßstab abgeschlossen war, hat keine ursprüngliche Bewertung, auch wenn er wieder offen ist. `settled`: was
+ * an einem wieder geöffneten Testtag schon feststeht und damit auch für Nachträge gilt.
+ */
+function rate(g: Pick<Grouped, "attempts" | "heldOn" | "closed" | "ratingUnknown">, m: { id: string; pick: TestPick; better: Better }, kept: { first: TestRating; current: TestRating } | undefined,
+  p: { birthDate: string; position: string | null }, now: DayScale, settled: DayScale | undefined) {
+  const by = (x: DayScale) => judge(testResult(g.attempts, m.pick, m.better), m.better, yardstickNow(x.targets.get(m.id) ?? now.targets.get(m.id) ?? [], p, g.heldOn, x.ageBasis, x.team));
+  const today = by(now);
+  const then = (r: TestRating) => judge(testResult(g.attempts, r.pick as TestPick, r.better as Better), r.better as Better, yardstickOf(r));
+  const state: RatingState = kept ? "recorded" : g.closed || g.ratingUnknown ? "unknown" : "provisional";
+  const shown = kept ? then(kept.current) : state === "provisional" ? (settled ? by(settled) : today) : null;
+  const corrected = kept && kept.current.version > 1 ? { at: kept.current.recordedAt, parts: kept.current.corrected ?? [], first: then(kept.first) } : null;
+  return {
+    target: shown?.target ?? null, verdict: shown?.verdict ?? null, gapPct: shown?.gapPct ?? null,
+    rating: { state, recordedAt: kept?.first.recordedAt ?? null, basis: shown?.basis ?? null, corrected },
+    today,
   };
 }
 
@@ -43,7 +62,8 @@ export async function testSettingsOf(db: Db, teamId: string): Promise<{ playerVi
   return { playerVisibility: (row?.playerVisibility as TestVisibility | undefined) ?? "own" };
 }
 
-interface Raw { dayId: string; teamId: string; heldOn: string; dayName: string; closed: boolean; metricId: string; playerId: string; attempt: number; value: number }
+interface Raw { dayId: string; teamId: string; heldOn: string; dayName: string; closed: boolean; ratingUnknown: boolean; metricId: string; playerId: string; attempt: number; value: number }
+type Grouped = Omit<Raw, "attempt" | "value"> & { attempts: number[] }
 
 /**
  * M16 Teil C: Verlauf je Spieler (Profil) und Teamvergleich (Plan docs/M16-Plan.md, „Verlauf und Vergleich“).
@@ -75,7 +95,7 @@ export class TestResultsController {
   /** Rohversuche an Testtagen (nur Tests des Vereins), optional eingeschränkt. */
   private async raw(clubId: string, where: { playerId?: string; teamId?: string; from?: string; to?: string; metricId?: string }): Promise<Raw[]> {
     const rows = await this.db.select({
-      dayId: s.testDays.id, teamId: s.testDays.teamId, heldOn: s.testDays.heldOn, dayName: s.testDays.name, closedAt: s.testDays.closedAt,
+      dayId: s.testDays.id, teamId: s.testDays.teamId, heldOn: s.testDays.heldOn, dayName: s.testDays.name, closedAt: s.testDays.closedAt, ratingUnknown: s.testDays.ratingUnknown,
       metricId: s.measurements.metricId, playerId: s.measurements.playerId, attempt: s.measurements.attempt, value: s.measurements.value,
     }).from(s.measurements)
       .innerJoin(s.testDays, eq(s.testDays.id, s.measurements.testDayId))
@@ -108,10 +128,10 @@ export class TestResultsController {
 
   /** Versuche je (Testtag, Spieler, Test) zum gezählten Wert zusammenfassen. */
   private static group(raw: Raw[]) {
-    const out = new Map<string, { dayId: string; teamId: string; heldOn: string; dayName: string; closed: boolean; metricId: string; playerId: string; attempts: number[] }>();
+    const out = new Map<string, Grouped>();
     for (const r of raw) {
       const k = `${r.dayId}|${r.playerId}|${r.metricId}`;
-      const g = out.get(k) ?? { dayId: r.dayId, teamId: r.teamId, heldOn: r.heldOn, dayName: r.dayName, closed: r.closed, metricId: r.metricId, playerId: r.playerId, attempts: [] };
+      const g: Grouped = out.get(k) ?? { dayId: r.dayId, teamId: r.teamId, heldOn: r.heldOn, dayName: r.dayName, closed: r.closed, ratingUnknown: r.ratingUnknown, metricId: r.metricId, playerId: r.playerId, attempts: [] };
       g.attempts.push(r.value);
       out.set(k, g);
     }
@@ -145,15 +165,16 @@ export class TestResultsController {
     const targets = await targetsOf(this.db, metrics.map((m) => m.id));
     const { ageBasis } = await testClubSettings(this.db, a.clubId);
     const teams = await teamContext(this.db, visible.map((g) => g.teamId));
+    const ratings = await ratingsOf(this.db, { dayIds: visible.map((g) => g.dayId), playerId: id });
+    const settled = await dayScales(this.db, visible.filter((g) => !g.closed).map((g) => g.dayId));
     const teamNames = new Map((visible.length ? await this.db.select({ id: s.teams.id, name: s.teams.name }).from(s.teams)
       .where(inArray(s.teams.id, [...new Set(visible.map((g) => g.teamId))])) : []).map((t) => [t.id, t.name]));
     const tests = metrics.map((m) => {
       const points = visible.filter((g) => g.metricId === m.id).map((g) => {
         const value = testResult(g.attempts, m.pick, m.better);
-        const j = withTargets(g) ? judge(value, m.better, targets.get(m.id) ?? [], p, g.heldOn, ageBasis, teams.get(g.teamId)) : null;
         return {
           dayId: g.dayId, dayName: g.dayName, heldOn: g.heldOn, teamName: teamNames.get(g.teamId) ?? "", closed: g.closed, attempts: g.attempts, value,
-          target: j?.target ?? null, verdict: j?.verdict ?? null, gapPct: j?.gapPct ?? null,
+          ...(withTargets(g) ? rate(g, m, ratingOf(ratings, g.dayId, id, m.id), p, { targets, ageBasis, team: teams.get(g.teamId) }, settled.get(g.dayId)) : NO_RATING),
         };
       });
       const { id: _id, ...info } = m;
@@ -199,16 +220,18 @@ export class TestResultsController {
     const targets = await targetsOf(this.db, metrics.map((m) => m.id));
     const { ageBasis } = await testClubSettings(this.db, a.clubId);
     const ctx = (await teamContext(this.db, [teamId])).get(teamId);
+    const ratings = await ratingsOf(this.db, { dayIds: grouped.map((g) => g.dayId) });
+    const settled = await dayScales(this.db, grouped.filter((g) => !g.closed).map((g) => g.dayId));
     const byId = new Map(metrics.map((m) => [m.id, m]));
     const results = grouped.filter((g) => known.has(g.playerId) && byId.has(g.metricId)).map((g) => {
       const m = byId.get(g.metricId)!;
       const value = testResult(g.attempts, m.pick, m.better);
       const p = known.get(g.playerId)!;
       // Richtwert-Urteil nur für den Trainerstab und eigene Werte (verrät sonst die Altersspanne anderer).
-      const j = staff || mine.has(g.playerId) ? judge(value, m.better, targets.get(m.id) ?? [], p, g.heldOn, ageBasis, ctx) : null;
+      const sees = staff || mine.has(g.playerId);
       return {
         playerId: g.playerId, dayId: g.dayId, key: m.key, value, attempts: g.attempts,
-        verdict: j?.verdict ?? null, target: j?.target ?? null, gapPct: j?.gapPct ?? null,
+        ...(sees ? rate(g, m, ratingOf(ratings, g.dayId, g.playerId, m.id), p, { targets, ageBasis, team: ctx }, settled.get(g.dayId)) : NO_RATING),
       };
     });
     return {
@@ -285,8 +308,14 @@ export class TestResultsController {
     for (const p of data.players) for (const m of data.tests) {
       const r = latest.get(`${p.id}|${m.key}`);
       if (!r) continue;
-      rows.push([p.number, `${p.firstName} ${p.lastName}`, m.name, m.unit, dayOf.get(r.dayId) ?? null, r.value, r.target?.value ?? null, r.target?.minValue ?? null,
-        r.verdict ? (r.verdict === "missed" && r.target?.minValue == null ? L.missedGoal : L.verdict[r.verdict]) : null, r.gapPct]);
+      // #321: zuerst die Bewertung am Testtag, dahinter getrennt dieselben Spalten mit dem heutigen Maßstab.
+      const level = (x: { verdict: keyof typeof L.verdict | null; target: { minValue: number | null } | null }) =>
+        (x.verdict ? (x.verdict === "missed" && x.target?.minValue == null ? L.missedGoal : L.verdict[x.verdict]) : null);
+      const basis = (x: NonNullable<typeof r.today>["basis"] | null | undefined) => (x ? [x.age, L.ageBasis[x.ageBasis], L.position[x.position], x.areaName] : [null, null, null, null]);
+      const state = r.rating && (r.rating.corrected ? L.corrected : r.rating.state === "recorded" && !r.target ? L.noTarget : L.state[r.rating.state]);
+      rows.push([p.number, `${p.firstName} ${p.lastName}`, m.name, m.unit, dayOf.get(r.dayId) ?? null, r.value,
+        r.target?.value ?? null, r.target?.minValue ?? null, level(r), r.gapPct, state, ...basis(r.rating?.basis),
+        r.today?.target?.value ?? null, r.today?.target?.minValue ?? null, r.today ? level(r.today) : null, r.today?.gapPct ?? null, ...basis(r.today?.basis)]);
     }
     // Zahlen direkt (sicher, auch negativ), Texte über csvCell gegen Formeln; Dezimalkomma auf Deutsch.
     await this.db.insert(s.auditLog).values({ clubId: a.clubId, actorId: a.userId, action: "tests:export", subject: { teamId, rows: rows.length } });

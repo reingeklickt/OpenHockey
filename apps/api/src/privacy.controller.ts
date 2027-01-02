@@ -279,7 +279,7 @@ export async function anonymizePlayer(tx: Tx, playerId: string, actorId: string 
 /** Teile der Auskunft, die auch ein Admin bekommt. Positivliste: Ein neuer Bereich ist damit zuerst nur für die betroffene Person sichtbar. */
 const ADMIN_EXPORT_PARTS = [
   "exportedAt", "club", "player", "jerseyNumbers", "loans", "clubTransfers", "transferRequests", "passes", "careerEntries", "careerSections", "memberships", "rsvps", "availability", "helperDuties", "rides", "consents",
-  "parentLinks", "auditEvents", "pollAnswers", "attendance", "trainingPlans", "subgroups", "nominations", "lineups", "gameEvents", "measurements",
+  "parentLinks", "auditEvents", "pollAnswers", "attendance", "trainingPlans", "subgroups", "nominations", "lineups", "gameEvents", "measurements", "testRatings",
   "surveyAnswers", "videoMarkers", "videoTexts", "videoShares", "videoReviews", "measures", "assessments", "addressBook",
 ] as const;
 const ADMIN_METRIC_CATEGORIES: readonly string[] = ["game", "test", "body"];
@@ -367,6 +367,13 @@ export async function playerExport(tx: Tx, p: typeof s.players.$inferSelect, by:
   // M15 Teil B: Spielereignisse mit Beteiligung des Spielers (Rolle, ohne andere Namen) und Messwerte.
   const gameEvents = (await gameEventsOfPlayer(tx, id)).slice(0, EXPORT_LIMIT);
   const measurements = (await measurementsOfPlayer(tx, id)).filter((m) => by.full || ADMIN_METRIC_CATEGORIES.includes(m.category)).slice(0, EXPORT_LIMIT);
+  // #321: Maßstab, nach dem die Testwerte bewertet sind, mit jeder Version.
+  const r = s.testRatings;
+  const testRatings = await tx.select({
+    testDay: s.testDays.name, heldOn: s.testDays.heldOn, test: s.metricDefinitions.name, version: r.version, age: r.age, ageBasis: r.ageBasis, position: r.position, area: r.areaName,
+    target: r.targetValue, minimum: r.targetMin, label: r.targetLabel, recordedAt: r.recordedAt, corrected: r.corrected, reason: r.reason,
+  }).from(r).innerJoin(s.testDays, eq(s.testDays.id, r.testDayId)).innerJoin(s.metricDefinitions, eq(s.metricDefinitions.id, r.metricId))
+    .where(eq(r.playerId, id)).orderBy(asc(s.testDays.heldOn), asc(s.metricDefinitions.sort), asc(r.version)).limit(EXPORT_LIMIT);
   // v0.9.0 Teil D: Fragebögen. Anonyme nur mit „teilgenommen“ (die Antworten haben keinen Bezug mehr zur Person).
   const surveyAnswers = await surveyAnswersOf(tx, id, by.full);
   const sensitive = by.full ? await sensitiveExportParts(tx, p, by.userId, now) : {};
@@ -393,6 +400,7 @@ export async function playerExport(tx: Tx, p: typeof s.players.$inferSelect, by:
     // Keine Namen anderer Eltern: nur Zeitraum und ob es die anfragende Person ist.
     parentLinks: links.map((l) => ({ from: l.from, to: l.to, you: l.parentUserId === by.userId })),
     auditEvents: audit, pollAnswers, attendance, trainingPlans, subgroups, nominations, lineups, gameEvents, measurements, surveyAnswers,
+    testRatings: testRatings.map((x) => ({ ...x, reason: x.reason && videoTexts.redactOthers(x.reason) })),
     ...sensitive,
     videoMarkers: videoMarkers.map((m) => ({ ...m, video: videoTexts.redactOthers(m.video), button: videoTexts.redactOthers(m.button), note: videoTexts.redactOthers(m.note) })),
     addressBook,

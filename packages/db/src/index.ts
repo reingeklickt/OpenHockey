@@ -11,5 +11,7 @@ export * from "./club-people";
 export * from "./staff";
 export * from "./metrics";
 export * from "./club-file";
+export * from "./test-targets";
+export * from "./test-ratings";
 export * from "./address-book";
 export * from "./finance";

@@ -30,3 +30,6 @@
 /* Langer Text in einer Zelle bricht um, sonst schiebt er am Handy die Zahlen daneben aus dem Bild. */
 .wrap { display: block; white-space: normal; min-width: 7.5rem; }
 .small { display: block; font-size: 13px; color: var(--c-muted); }
+/* #321: Umschalter „am Testtag“ / „heutiger Maßstab“ und Hinweise zum Stand einer Bewertung. */
+.mode { margin: 0 0 var(--space-md); display: grid; gap: var(--space-sm); justify-items: start; }
+.note { white-space: normal; min-width: 9rem; }

@@ -314,6 +314,24 @@ export function testAge(birthDate: string, heldOn: string, basis: TestAgeBasis, 
   return age;
 }
 
+/**
+ * #321: Angaben eines festgehaltenen Maßstabs, die sich einzeln berichtigen lassen. Nur das Gewählte kommt von heute: Wer eine falsche
+ * Position berichtigt, führt damit keine neueren Richtwerte rückwirkend ein.
+ */
+export const RATING_PARTS = ["targets", "age", "position", "area"] as const;
+export type RatingPart = (typeof RATING_PARTS)[number];
+const ratingParts = z.array(z.enum(RATING_PARTS)).min(1).max(RATING_PARTS.length).refine((v) => new Set(v).size === v.length, "Jede Angabe nur einmal");
+export const ratingPreviewSchema = z.object({ parts: ratingParts }).strict();
+export const ratingCorrectionSchema = z.object({
+  parts: ratingParts, playerIds: z.array(z.uuid()).min(1).max(200), reason: z.string().trim().min(3).max(300), hash: z.string().regex(/^[0-9a-f]{64}$/),
+}).strict();
+
+/**
+ * Nach welchem Maßstab ein Wert bewertet ist: `recorded` festgehalten beim Abschließen, `provisional` Testtag noch offen (heutiger
+ * Maßstab), `unknown` abgeschlossen, bevor Maßstäbe festgehalten wurden.
+ */
+export type RatingState = "recorded" | "provisional" | "unknown";
+
 /** Altersklassen des Vereins für das Richtwert-Raster (Name, Jahrgangsalter von–bis). Standard nach üblicher Einteilung im Nachwuchs. */
 export const ageClassSchema = z.object({
   name: z.string().trim().min(1).max(20),

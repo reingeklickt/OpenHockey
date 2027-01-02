@@ -5,12 +5,11 @@ import {
   can, METRIC_KEY, metricTargetsSchema, minValueProblem, testClubSettingsSchema, testCreateSchema, testPatchSchema, testValueProblem,
   type ActorContext, type MetricDefinition, type TargetRow, type TestCreateInput,
 } from "@openhockey/shared";
-import { schema as s, seedMetricTemplate, writeWithAudit, type Db, type Tx } from "@openhockey/db";
+import { schema as s, seedMetricTemplate, writeWithAudit, type Db, type Tx, targetsOf, testClubSettings } from "@openhockey/db";
 import { AuthGuard } from "./auth.guard";
 import { parse, requireActor } from "./http";
 import { RequiresModule } from "./module-key";
 import { DB } from "./tokens";
-import { targetsOf, testClubSettings } from "./test-targets";
 
 type Row = typeof s.metricDefinitions.$inferSelect;
 type Recorded = Extract<MetricDefinition, { kind: "recorded" }>;

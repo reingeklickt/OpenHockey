@@ -3,6 +3,7 @@ import type { PgTable } from "drizzle-orm/pg-core";
 import { addDaysKeepLocalTime, localDate, localToUtc } from "@openhockey/shared";
 import * as s from "./schema";
 import { TESTS, TEST_TEAMS, type HistoryTeam } from "./seed-testverein-history";
+import { recordClosedRatings } from "./test-ratings";
 import type { Tx } from "./write";
 
 /**
@@ -289,6 +290,7 @@ export async function seedTestvereinSeasons(tx: Tx, h: SeasonsInput): Promise<Se
     }
   }
   await insertAll(s.measurements, measurements);
+  await recordClosedRatings(tx, clubId);
 
   // ---------- Lizenzen des Trainerstabs ----------
   const licences = new Map<string, { name: string; validUntil?: string }[]>();

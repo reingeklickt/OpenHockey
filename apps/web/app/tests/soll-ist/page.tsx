@@ -3,15 +3,16 @@ import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import Link from "next/link";
 import { useTranslations } from "next-intl";
 import { ClipboardList, Download } from "lucide-react";
-import { distribution, verdictCounts, type TargetVerdict } from "@openhockey/shared";
+import { distribution, verdictCounts } from "@openhockey/shared";
 import { api, useMe } from "../../../lib/api";
 import { Actions, Button, EmptyState, LoadError, Loading, Notice, Section, SelectField, Shell, SrOnly, useToast, WhoSees, TableScroll } from "../../../lib/ui";
 import { getParam, setParams } from "../../../lib/views";
 import { fmtDay, fmtNumber, fmtResult } from "../../../lib/tests/TestHistory";
+import { hasTargets, isUnknown, judgementOf, RatingSwitch, type Rated, type RatingMode } from "../../../lib/tests/rating";
 import st from "../tests.module.css";
 
 interface Test { key: string; name: string; short: string; unit: string | null; decimals: number }
-interface Result { playerId: string; dayId: string; key: string; value: number | null; verdict: TargetVerdict | null; gapPct: number | null }
+interface Result extends Rated { playerId: string; dayId: string; key: string; value: number | null }
 interface Data { tests: Test[]; days: { id: string; name: string; heldOn: string }[]; players: { id: string }[]; results: Result[] }
 
 /** Wie viele Testtage die Entwicklung zeigt. */
@@ -25,12 +26,14 @@ const DAYS = 4;
 export default function TargetActual() {
   const t = useTranslations("leistungstests.sollIst");
   const tl = useTranslations("leistungstests");
+  const tb = useTranslations("leistungstests.bewertung");
   const tn = useTranslations("nav");
   const me = useMe();
   const toast = useToast();
   const teams = useMemo(() => (me?.teams ?? []).filter((x) => x.canViewTests), [me]);
   const [team, setTeam] = useState<string | null>(null);
   const [data, setData] = useState<Data | null>(null);
+  const [mode, setMode] = useState<RatingMode>("then");
   const [error, setError] = useState("");
   /** Fehler beim Export; „Erneut versuchen“ gilt nur für das Laden (#362). */
   const [exportError, setExportError] = useState("");
@@ -85,6 +88,11 @@ export default function TargetActual() {
   const tests = (data?.tests ?? []).filter((x) => latest.has(x.key));
   /** Ohne einen einzigen Richtwert gibt es nichts zu zählen: „–“ statt „0 von 26“, sonst sähe es nach lauter verfehlten Zielen aus. */
   const rated = (c: ReturnType<typeof verdictCounts>, x: number) => (c.n > c.noTarget ? t("vonN", { x, n: c.n - c.noTarget }) : <span className={st.empty}>–</span>);
+  /** Nur Tests, zu denen es Richtwerte gibt oder gab; sonst gäbe es auch ohne den Hinweis nichts zu bewerten. */
+  const withTargets = new Set(tests.filter((x) => hasTargets((data?.results ?? []).filter((r) => r.key === x.key))).map((x) => x.key));
+  const shown = [...latest].flatMap(([key, rows]) => (withTargets.has(key) ? rows : []));
+  const unknown = shown.filter((r) => isUnknown(r, mode)).length;
+  const provisional = mode === "then" ? shown.filter((r) => r.rating?.state === "provisional").length : 0;
   const recent = (data?.days ?? []).slice(-DAYS);
 
   return (
@@ -103,6 +111,9 @@ export default function TargetActual() {
         <EmptyState icon={ClipboardList}>{t("keineWerte")}</EmptyState>
       ) : (
         <>
+          {hasTargets(data.results) && <RatingSwitch value={mode} onChange={setMode} />}
+          {unknown > 0 && <Notice tone="info">{t("unbekannt", { n: unknown })}</Notice>}
+          {provisional > 0 && <Notice tone="info">{t("vorlaeufig", { n: provisional })}</Notice>}
           <Section title={t("stand")}>
             <TableScroll className={st.tableWrap}>
               <table className={`${st.table} ${st.overview}`}>
@@ -121,7 +132,7 @@ export default function TargetActual() {
                 <tbody>
                   {tests.map((x) => {
                     const rows = latest.get(x.key)!;
-                    const c = verdictCounts(rows);
+                    const c = verdictCounts(rows.map((r) => judgementOf(r, mode)));
                     const med = distribution(rows.map((r) => r.value!), 1)?.median ?? null;
                     return (
                       <tr key={x.key}>
@@ -129,7 +140,7 @@ export default function TargetActual() {
                         <td>{rated(c, c.reached)}</td>
                         <td>{rated(c, c.onTrack)}</td>
                         <td>{rated(c, c.missed)}</td>
-                        <td>{c.noTarget}</td>
+                        <td>{c.noTarget - rows.filter((r) => isUnknown(r, mode)).length}</td>
                         <td>{med === null ? "–" : <>{fmtResult(med, x.decimals)}{x.unit && <span className={st.unit}> {x.unit}</span>}</>}</td>
                         <td>{c.meanGapPct === null ? "–" : `${c.meanGapPct > 0 ? "+" : c.meanGapPct < 0 ? "−" : "±"}${fmtNumber(Math.abs(c.meanGapPct), 1)} %`}</td>
                       </tr>
@@ -138,7 +149,7 @@ export default function TargetActual() {
                 </tbody>
               </table>
             </TableScroll>
-            <p className={st.hint}>{t("abstandHinweis")}</p>
+            <p className={st.hint}>{t("abstandHinweis")} {t("exportHinweis")}</p>
           </Section>
           {recent.length > 1 && (
             <Section title={t("entwicklung")}>
@@ -157,8 +168,9 @@ export default function TargetActual() {
                         <th scope="row">{x.name}</th>
                         {recent.map((d) => {
                           const rows = (data.results ?? []).filter((r) => r.key === x.key && r.dayId === d.id && r.value !== null);
-                          const c = verdictCounts(rows);
-                          return <td key={d.id}>{c.n > c.noTarget ? t("zielVonN", { x: c.reached, n: c.n - c.noTarget }) : <span className={st.empty}>–</span>}</td>;
+                          const c = verdictCounts(rows.map((r) => judgementOf(r, mode)));
+                          return <td key={d.id}>{c.n > c.noTarget ? t("zielVonN", { x: c.reached, n: c.n - c.noTarget })
+                            : withTargets.has(x.key) && rows.some((r) => isUnknown(r, mode)) ? <abbr title={tb("unbekannt")}>{tb("unbekanntKurz")}</abbr> : <span className={st.empty}>–</span>}</td>;
                         })}
                       </tr>
                     ))}

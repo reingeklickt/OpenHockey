@@ -4,7 +4,7 @@ import {
   bigint, boolean, check, customType, date, foreignKey, integer, numeric, primaryKey, time, jsonb, pgEnum, pgTable, pgView, text, timestamp, uuid, uniqueIndex, index, type AnyPgColumn,
 } from "drizzle-orm/pg-core";
 
-import type { FinanceHold, InvoiceRecipient, InvoiceSender, ApplicationData, MemberRequestWanted, ProposalKind, RemoteGame, TaxGroup } from "@openhockey/shared";
+import type { FinanceHold, InvoiceRecipient, InvoiceSender, ApplicationData, MemberRequestWanted, ProposalKind, RemoteGame, TargetRow, TaxGroup } from "@openhockey/shared";
 
 const id = () => uuid("id").primaryKey().default(sql`gen_random_uuid()`);
 const ts = (name: string) => timestamp(name, { withTimezone: true });
@@ -1388,6 +1388,8 @@ export const testDays = pgTable(
     heldOn: date("held_on").notNull(),
     name: text("name").notNull(),
     closedAt: ts("closed_at"),
+    /** #321: Schon vor Migration 0075 einmal abgeschlossen. Der damalige Maßstab ist unbekannt und wird auch später nicht erfunden. */
+    ratingUnknown: boolean("rating_unknown").notNull().default(false),
     createdBy: uuid("created_by").references(() => users.id, { onDelete: "set null" }),
     createdAt: ts("created_at").notNull().defaultNow(),
   },
@@ -2031,6 +2033,69 @@ export const testAttemptClears = pgTable(
     foreignKey({ columns: [t.testDayId, t.clubId], foreignColumns: [testDays.id, testDays.clubId], name: "test_attempt_clears_day_club_fk" }).onDelete("cascade"),
     foreignKey({ columns: [t.playerId, t.clubId], foreignColumns: [players.id, players.clubId], name: "test_attempt_clears_player_club_fk" }).onDelete("cascade"),
     foreignKey({ columns: [t.metricId, t.clubId], foreignColumns: [metricDefinitions.id, metricDefinitions.clubId], name: "test_attempt_clears_metric_club_fk" }).onDelete("cascade"),
+  ],
+);
+
+/**
+ * #321: Stand aller Richtwerte eines Tests, unveränderlich (docs/Richtwerte-Stand-Plan.md). Gleicher Inhalt steht einmal je Verein und
+ * Test. Keine Personendaten.
+ */
+export const testTargetVersions = pgTable(
+  "test_target_versions",
+  {
+    id: id(),
+    clubId: uuid("club_id").notNull(),
+    metricId: uuid("metric_id").notNull(),
+    hash: text("hash").notNull(),
+    targets: jsonb("targets").$type<TargetRow[]>().notNull(),
+    createdAt: ts("created_at").notNull().defaultNow(),
+  },
+  (t) => [
+    uniqueIndex("test_target_versions_content_uq").on(t.clubId, t.metricId, t.hash),
+    uniqueIndex("test_target_versions_id_club_uq").on(t.id, t.clubId),
+    foreignKey({ columns: [t.metricId, t.clubId], foreignColumns: [metricDefinitions.id, metricDefinitions.clubId], name: "test_target_versions_metric_club_fk" }).onDelete("cascade"),
+  ],
+);
+
+/**
+ * #321: Maßstab, nach dem ein Wert am Testtag bewertet wurde. Version 1 entsteht beim Abschließen, jede Korrektur ist eine neue Version,
+ * keine Zeile wird geändert. Ohne `targetValue` gab es damals keinen Richtwert. Der Messwert selbst steht nur in `measurements`.
+ * Der Bereich ohne Fremdschlüssel: Name und Kennung bleiben, auch wenn der Verein ihn später löscht.
+ */
+export const testRatings = pgTable(
+  "test_ratings",
+  {
+    clubId: uuid("club_id").notNull(),
+    testDayId: uuid("test_day_id").notNull(),
+    playerId: uuid("player_id").notNull(),
+    metricId: uuid("metric_id").notNull(),
+    version: integer("version").notNull(),
+    targetVersionId: uuid("target_version_id").notNull(),
+    ageBasis: text("age_basis").notNull(),
+    seasonStart: date("season_start"),
+    age: integer("age").notNull(),
+    position: text("position").notNull(),
+    areaId: uuid("area_id"),
+    areaName: text("area_name"),
+    pick: text("pick").notNull(),
+    better: text("better").notNull(),
+    targetValue: numeric("target_value"),
+    targetMin: numeric("target_min"),
+    targetLabel: text("target_label"),
+    recordedAt: ts("recorded_at").notNull().defaultNow(),
+    recordedBy: uuid("recorded_by").references(() => users.id, { onDelete: "set null" }),
+    /** Ab Version 2: welche Angaben berichtigt wurden und warum. */
+    corrected: text("corrected").array(),
+    reason: text("reason"),
+  },
+  (t) => [
+    primaryKey({ columns: [t.testDayId, t.playerId, t.metricId, t.version] }),
+    index("test_ratings_player_idx").on(t.playerId),
+    foreignKey({ columns: [t.testDayId, t.clubId], foreignColumns: [testDays.id, testDays.clubId], name: "test_ratings_day_club_fk" }).onDelete("cascade"),
+    foreignKey({ columns: [t.playerId, t.clubId], foreignColumns: [players.id, players.clubId], name: "test_ratings_player_club_fk" }).onDelete("cascade"),
+    foreignKey({ columns: [t.metricId, t.clubId], foreignColumns: [metricDefinitions.id, metricDefinitions.clubId], name: "test_ratings_metric_club_fk" }).onDelete("cascade"),
+    foreignKey({ columns: [t.targetVersionId, t.clubId], foreignColumns: [testTargetVersions.id, testTargetVersions.clubId], name: "test_ratings_target_version_club_fk" }),
+    check("test_ratings_version_chk", sql`${t.version} >= 1 and (${t.version} = 1) = (${t.corrected} is null)`),
   ],
 );
 
