@@ -1,5 +1,5 @@
 import { z } from "zod";
-import { daySchema } from "./schemas";
+import { daySchema, isPhoneText, PHONE_TEXT } from "./schemas";
 
 /**
  * M27 Mitglieder und Adressen (docs/Mitglieder-Plan.md). Ein Adresseintrag ist eine Person oder eine Organisation; Mitglied ist, wer einen
@@ -44,7 +44,7 @@ const labels = z.array(z.object({ labelId: uuid, until: daySchema.nullable().def
   .refine((v) => new Set(v.map((x) => x.labelId)).size === v.length, { message: "Jedes Kennzeichen nur einmal" });
 
 const contact = {
-  street: text(120), postalCode: text(12), city: text(80), country: country.optional(), email, phone: text(40),
+  street: text(120), postalCode: text(12), city: text(80), country: country.optional(), email, phone: text(40).refine((v) => !v || isPhoneText(v), PHONE_TEXT),
   memberNumber: text(20), hideAddress: z.boolean().optional(), extra: extra.optional(),
 };
 const person = { firstName: name, lastName: name, birthDate, gender: z.enum(GENDERS).nullable().optional() };
