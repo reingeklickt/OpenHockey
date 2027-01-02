@@ -120,7 +120,7 @@ export class TestResultsController {
 
   /**
    * Verlauf eines Spielers je Test (Profil). Sehen darf, wer das Profil sehen darf; Werte eines Testtags nur, wenn er eigene/Kindes-Werte
-   * sind, die Person das Team als Trainerstab sieht oder der Teamschalter auf „ganzes Team“ steht und sie im Team ist.
+   * sind, die Person dieses oder ein heutiges Team des Athleten als Trainerstab sieht oder der Teamschalter auf „ganzes Team“ steht und sie im Team ist.
    */
   @Get("players/:id/tests")
   async player(@Param("id", uuidPipe()) id: string, @Req() req: any) {
@@ -135,7 +135,9 @@ export class TestResultsController {
     const all = TestResultsController.group(await this.raw(a.clubId, { playerId: id }));
     const settings = new Map<string, TestVisibility>();
     for (const t of new Set(all.map((g) => g.teamId))) settings.set(t, (await testSettingsOf(this.db, t)).playerVisibility);
-    const staffTeams = new Set([...settings.keys()].filter((t) => this.staffSees(a, t)));
+    // #492: Wer Tests in einem heutigen Team des Athleten sehen darf, sieht den ganzen Verlauf (wie bei Einschätzungen); ein früheres Team nur seine Testtage.
+    const current = teamIds.some((t) => this.staffSees(a, t));
+    const staffTeams = new Set([...settings.keys()].filter((t) => current || this.staffSees(a, t)));
     const visible = all.filter((g) => own || staffTeams.has(g.teamId) || (settings.get(g.teamId) === "team" && (vis === "all" || vis.has(g.teamId))));
     // Richtwerte nur für eigene Werte und den Trainerstab (sie verraten die Altersspanne).
     const withTargets = (g: { teamId: string }) => own || staffTeams.has(g.teamId);
