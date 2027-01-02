@@ -1,6 +1,8 @@
 # Changelog
 
-## [Unreleased]
+## [0.14.1] - 2027-01-02
+
+Vier Korrekturen nach dem Test von 0.14.0. Keine Migration, keine neue Abhängigkeit, in `.env` ist nichts Neues nötig. Wer von 0.13.0 kommt, liest vorher die Hinweise zu 0.14.0 unten und in [docs/Betrieb.md](docs/Betrieb.md#update).
 
 ### Behoben
 - **Verwaltung, „Zu erledigen“**: Offene Aufnahmeanträge, Anträge von Mitgliedern wie ein Austritt und ungesehene Änderungen stehen jetzt auch in der Übersicht. Bisher standen sie nur als Zahl im Menü, das am Handy zugeklappt ist.
