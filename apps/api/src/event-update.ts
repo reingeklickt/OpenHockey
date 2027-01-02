@@ -1,6 +1,6 @@
 import { ConflictException, NotFoundException } from "@nestjs/common";
-import { and, eq, sql } from "drizzle-orm";
-import { eventRangeError, inIceSlot, type ActorContext, type UpdateEventInput } from "@openhockey/shared";
+import { and, eq, inArray, isNull, sql } from "drizzle-orm";
+import { eventRangeError, inIceSlot, localDate, type ActorContext, type UpdateEventInput } from "@openhockey/shared";
 import { enqueueEventNotifications, eventRecipients, invitedSql, schema as s, venueConflicts, type Db, type Recipient, type Tx } from "@openhockey/db";
 import { releaseWithoutAccess } from "./event-release";
 import { invalidInput } from "./http";
@@ -47,6 +47,20 @@ export function eventPayload(e: Pick<EventRow, "id" | "type" | "startsAt" | "loc
 export async function subgroupOf(q: Db | Tx, subgroupId: string, teamId: string) {
   const [g] = await q.select({ id: s.teamSubgroups.id }).from(s.teamSubgroups).where(and(eq(s.teamSubgroups.id, subgroupId), eq(s.teamSubgroups.teamId, teamId)));
   if (!g) throw invalidInput("Teilgruppe gehört nicht zu diesem Team");
+}
+
+/**
+ * #382: Offene Testtage ohne Werte folgen ihrem Termin auf den neuen Kalendertag (Vereinszeit). Mit Werten oder abgeschlossen behalten sie
+ * ihr Datum. Erst sperren, dann nach Werten sehen: Ein Wert, der gerade gespeichert wird, zählt so mit.
+ */
+async function moveTestDays(tx: Tx, eventId: string, day: string) {
+  const open = (await tx.select({ id: s.testDays.id }).from(s.testDays).where(and(eq(s.testDays.eventId, eventId), isNull(s.testDays.closedAt)))
+    .orderBy(s.testDays.id).for("update")).map((d) => d.id);
+  if (!open.length) return 0;
+  const used = new Set((await tx.selectDistinct({ id: s.measurements.testDayId }).from(s.measurements).where(inArray(s.measurements.testDayId, open))).map((m) => m.id));
+  const free = open.filter((id) => !used.has(id));
+  if (free.length) await tx.update(s.testDays).set({ heldOn: day }).where(inArray(s.testDays.id, free));
+  return free.length;
 }
 
 /** Was `notifyEventUpdated` verschickt. */
@@ -108,6 +122,11 @@ export async function updateEvent(tx: Tx, a: ActorContext, id: string, input: Up
     if (w.outsideSlots > 0) audit.outsideIceSlots = w.outsideSlots;
   }
   const [updated] = await tx.update(s.events).set({ ...next, updatedAt: new Date() }).where(eq(s.events.id, id)).returning();
+  const day = localDate(next.startsAt, tz);
+  if (day !== localDate(event.startsAt, tz)) {
+    const moved = await moveTestDays(tx, id, day);
+    if (moved) audit.testDaysMoved = moved;
+  }
   // M15 (/qa): Anwurfzeiten eines Turniers wandern mit dem Termin; was danach außerhalb liegt, ist wieder „noch offen“.
   if (startChanged && next.type === "tournament") {
     const shift = next.startsAt.getTime() - event.startsAt.getTime();

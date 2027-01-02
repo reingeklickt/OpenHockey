@@ -12,8 +12,8 @@ import { TargetsEditor, targetSummary, useTargetDrafts, type CatalogOf, type Tar
 import { Programs, type Program } from "./Programs";
 import { AgeClassSelect, ageRangeLabel, type AgeRange } from "./age";
 import st from "./tests.module.css";
-import { tx } from "../../lib/locale";
-import { TEST_GROUP_L, TEST_PICK_L, TEST_VALUE_TYPE_L } from "../../lib/labels";
+import { appLocale, tx } from "../../lib/locale";
+import { TEST_GROUP_L, TEST_PICK_L, TEST_VALUE_TYPE_L, TYPE_L } from "../../lib/labels";
 
 interface Test extends AgeRange {
   key: string; name: string; short: string; unit: string | null; valueType: string; better: "higher" | "lower";
@@ -137,6 +137,9 @@ export default function Tests() {
   );
 }
 
+/** #382: Woraus der neue Testtag seine Teilnehmer nimmt. `day`: Kalendertag des Termins in Vereinszeit. */
+interface Sources { subgroups: { id: string; name: string }[]; events: { id: string; type: string; startsAt: string; day: string; subgroupName: string | null }[] }
+const NO_SOURCES: Sources = { subgroups: [], events: [] };
 interface DayRow { id: string; name: string; heldOn: string; closed: boolean; tests: number; values: number }
 
 /** Testtage des gewählten Teams und „Neuer Testtag“ (mit test:manage). */
@@ -155,13 +158,18 @@ function TestDays({ tests, ageClasses, programsVersion }: { tests: Test[]; ageCl
   /** Altersklasse, nach der Testsets und Tests gefiltert sind. null = noch nicht gewählt, dann gilt die des Teams. */
   const [ageClass, setAgeClass] = useState<string | null>(null);
   const [teamClass, setTeamClass] = useState("");
+  const [sources, setSources] = useState(NO_SOURCES);
+  /** Genau eine Quelle: "" = Kader, sonst die ID einer Teilgruppe oder eines Termins. */
+  const [source, setSource] = useState("");
+  /** Selbst gewähltes Datum, null = heute. Mit Termin gilt dessen Tag. */
+  const [date, setDate] = useState<string | null>(null);
   const [saving, setSaving] = useState(false);
   const [adding, setAdding] = useState(false);
   const [formError, setFormError] = useState("");
   /** Vom Server vorgeschlagenes Programm der Altersklasse: gilt beim Laden und nach „Abbrechen“ wieder. */
   const [suggested, setSuggested] = useState<Program | null>(null);
   const addButton = useRef<HTMLButtonElement>(null);
-  const closeForm = () => { touched.current = false; setAdding(false); setFormError(""); setAgeClass(null); setProgramId(suggested?.id ?? ""); setPicked(suggested?.keys ?? []); addButton.current?.focus(); };
+  const closeForm = () => { touched.current = false; setAdding(false); setFormError(""); setSource(""); setDate(null); setAgeClass(null); setProgramId(suggested?.id ?? ""); setPicked(suggested?.keys ?? []); addButton.current?.focus(); };
 
   useEffect(() => {
     if (!me || team !== null) return;
@@ -180,10 +188,11 @@ function TestDays({ tests, ageClasses, programsVersion }: { tests: Test[]; ageCl
     if (!quiet) setDays(null);
     setError("");
     const n = ++request.current; // Antwort eines vorher gewählten Teams nicht mehr zeigen
-    api<{ days: DayRow[]; programs: Program[]; suggestedProgramId: string | null; ageGroup: string }>(`/teams/${team}/test-days`).then((r) => {
+    api<{ days: DayRow[]; programs: Program[]; suggestedProgramId: string | null; sources?: Sources; ageGroup: string }>(`/teams/${team}/test-days`).then((r) => {
       if (n !== request.current) return;
       setDays(r.days);
       setPrograms(r.programs);
+      setSources(r.sources ?? NO_SOURCES);
       setTeamClass(r.ageGroup);
       // M21 Teil B: Programm der Altersklasse vorwählen; die freie Auswahl bleibt.
       const p = r.programs.find((x) => x.id === r.suggestedProgramId);
@@ -199,7 +208,7 @@ function TestDays({ tests, ageClasses, programsVersion }: { tests: Test[]; ageCl
     }).catch((e) => { if (n === request.current) setError(e.message); });
   }, [team]);
   // Anderes Team: Auswahl des vorigen Teams verwerfen, dann laden.
-  useEffect(() => { touched.current = false; setProgramId(""); setPicked([]); setAgeClass(null); load(); }, [load]);
+  useEffect(() => { touched.current = false; setProgramId(""); setPicked([]); setAgeClass(null); setSources(NO_SOURCES); setSource(""); load(); }, [load]);
   const loadedVersion = useRef(programsVersion);
   useEffect(() => {
     if (loadedVersion.current === programsVersion) return;
@@ -217,6 +226,14 @@ function TestDays({ tests, ageClasses, programsVersion }: { tests: Test[]; ageCl
   const fitting = usable.filter((p) => !cls || fitsAgeClass(p, cls) || p.id === programId);
   const visible = tests.filter((t) => !cls || fitsAgeClass(t, cls) || picked.includes(t.key));
   const option = (p: Program) => <option key={p.id} value={p.id}>{tr("programmOption", { name: p.name, von: p.ageFrom, bis: p.ageTo })}</option>;
+
+  const tz = me.club?.timezone ?? "Europe/Berlin";
+  const event = sources.events.find((e) => e.id === source);
+  const subgroup = sources.subgroups.find((g) => g.id === source);
+  const heldOn = event?.day ?? date ?? todayIn(tz);
+  const eventLabel = (e: Sources["events"][number]) => [
+    TYPE_L[e.type], dayLabel(e.day), new Date(e.startsAt).toLocaleTimeString(appLocale(), { hour: "2-digit", minute: "2-digit", timeZone: tz }), e.subgroupName,
+  ].filter(Boolean).join(", ");
 
   return (
     <Section title={tr("testtage")}>
@@ -247,17 +264,27 @@ function TestDays({ tests, ageClasses, programsVersion }: { tests: Test[]; ageCl
           if (!keys.length) { setFormError(tr("bitteMindestensEinenTest")); return; }
           setSaving(true); setFormError("");
           try {
-            const r = await api<{ id: string }>("/test-days", { method: "POST", body: { teamId: team, name: String(f.get("name") ?? "").trim(), heldOn: f.get("heldOn"), metricKeys: keys } });
+            const r = await api<{ id: string }>("/test-days", { method: "POST", body: { teamId: team, name: String(f.get("name") ?? "").trim(), heldOn, subgroupId: subgroup?.id ?? null, eventId: event?.id ?? null, metricKeys: keys } });
             toast.show(tr("testtagAngelegt"));
             window.location.href = `/tests/${r.id}`;
-          } catch (e: any) { setFormError(e.message); setSaving(false); }
+          } catch (e: any) {
+            setFormError(e.message); setSaving(false);
+            // Der Termin kann inzwischen verschoben sein: neues Datum zeigen, die Auswahl bleibt.
+            if (event) { touched.current = true; load(true); }
+          }
         }}>
           <h3 className={st.formTitle}>{tr("neuerTesttag")}</h3>
           <div className={st.grid}>
             <Field label={tr("name")} name="name" maxLength={80} required defaultValue={tr("nameVorschlag")} />
-            <Field label={tr("datum")} name="heldOn" type="date" required defaultValue={todayIn(me.club?.timezone ?? "Europe/Berlin")} />
+            <Field label={tr("datum")} name="heldOn" type="date" required readOnly={!!event} value={heldOn} onChange={(e) => setDate(e.target.value)} hint={event ? tr("datumVomTermin") : undefined} />
           </div>
-          <p className={st.hint}>{tr("teilnehmerSindAlleSpieler")}</p>
+          <SelectField label={tr("quelle")} value={event?.id ?? subgroup?.id ?? ""} onChange={(e) => setSource(e.target.value)}
+            hint={event ? tr("quelleTerminHinweis") : subgroup ? tr("quelleTeilgruppeHinweis") : tr("quelleKaderHinweis")}>
+            <option value="">{tr("quelleKader")}</option>
+            {sources.subgroups.length > 0 && <optgroup label={tr("quelleTeilgruppen")}>{sources.subgroups.map((g) => <option key={g.id} value={g.id}>{g.name}</option>)}</optgroup>}
+            {sources.events.length > 0 && <optgroup label={tr("quelleTermine")}>{sources.events.map((e) => <option key={e.id} value={e.id}>{eventLabel(e)}</option>)}</optgroup>}
+          </SelectField>
+          <p className={st.hint}>{tr("testReihenfolge")}</p>
           <AgeClassSelect classes={ageClasses} value={cls?.name ?? ""} onChange={setAgeClass} />
           {usable.length > 0 && (
             <SelectField label={tr("programm")} value={fitting.some((p) => p.id === programId) ? programId : ""} onChange={(e) => {

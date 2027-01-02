@@ -160,7 +160,8 @@ export const testDayCreateSchema = z.object({
   subgroupId: z.string().uuid().nullable().default(null),
   eventId: z.string().uuid().nullable().default(null),
   metricKeys,
-}).strict();
+  // #382: genau eine Teilnehmerquelle. Die Teilgruppe eines Termins gilt über dessen Einladungen.
+}).strict().refine((v) => !(v.subgroupId && v.eventId), "Entweder eine Teilgruppe oder ein Termin");
 export type TestDayCreateInput = z.infer<typeof testDayCreateSchema>;
 
 /** Testtag ändern. `closed`: abschließen (true) oder wieder öffnen (false). */
@@ -177,6 +178,8 @@ export const testAttemptSchema = z.object({
   value: z.number().finite().min(-1_000_000).max(1_000_000),
   /** Stand, den die Person gesehen hat; `0`: Das Feld war leer, ein vorhandener Wert ist dann ein Konflikt (#431). */
   baseRevision: z.number().int().min(0).optional(),
+  /** Datum des Testtags bei der Eingabe: Ein wartender Wert landet so nicht still auf einem verschobenen Tag (#382). */
+  heldOn: day.optional(),
 }).strict();
 export type TestAttemptInput = z.infer<typeof testAttemptSchema>;
 
@@ -185,6 +188,8 @@ export const testImportSchema = z.object({
   csv: z.string().max(1024 * 1024 + 1024),
   overwrite: z.boolean().default(false),
   hash: z.string().regex(/^[0-9a-f]{64}$/).optional(),
+  /** Datum des Testtags, das die Person beim Übernehmen sieht (#382). */
+  heldOn: day.optional(),
 }).strict();
 export type TestImportInput = z.infer<typeof testImportSchema>;
 

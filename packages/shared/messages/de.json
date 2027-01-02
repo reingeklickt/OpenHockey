@@ -292,6 +292,7 @@
     "fehler": "Das hat nicht geklappt."
   },
   "leistungstests": {
+    "terminAbweichung": "Der zugehörige Termin liegt jetzt am {termin}. Der Testtag behält sein Datum {datum}, erfasste Werte werden nicht verschoben.",
     "modulAus": "Das Modul Leistungstests ist im Verein ausgeschaltet.",
     "verlauf": {
       "titel": "Leistungstests",
@@ -489,7 +490,15 @@
       "bitteMindestensEinenTest": "Bitte mindestens einen Test wählen.",
       "testtagAngelegt": "Testtag angelegt.",
       "datum": "Datum",
-      "teilnehmerSindAlleSpieler": "Teilnehmer sind alle Athleten im Kader an diesem Tag. Tests in der Reihenfolge, in der sie gewählt werden.",
+      "quelle": "Wer nimmt teil?",
+      "quelleKader": "Ganzer Kader",
+      "quelleTeilgruppen": "Teilgruppen",
+      "quelleTermine": "Termine",
+      "quelleKaderHinweis": "Alle Athleten, die an diesem Tag im Kader sind.",
+      "quelleTeilgruppeHinweis": "Nur die Athleten dieser Teilgruppe.",
+      "quelleTerminHinweis": "Nur die Eingeladenen des Termins.",
+      "datumVomTermin": "Das Datum kommt vom Termin. Für einen Nachtest an einem anderen Tag bitte einen eigenen Testtag ohne Termin anlegen.",
+      "testReihenfolge": "Die Tests stehen in der Reihenfolge, in der sie gewählt werden.",
       "versuche2": "{attempts} Versuche",
       "anlegen": "Anlegen",
       "eigenenTestAnlegen": "Eigenen Test anlegen",

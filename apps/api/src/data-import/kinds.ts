@@ -537,7 +537,8 @@ const tests: ImportKind = {
       const key = `${m.playerId}|${m.teamId}`;
       members.set(key, [...(members.get(key) ?? []), { from: m.validFrom, to: m.validTo }]);
     }
-    const days = await ctx.tx.select().from(s.testDays).where(eq(s.testDays.clubId, clubId));
+    // Gesperrt: Ein Testtag wandert nicht mit seinem Termin auf einen anderen Tag, während Werte dazukommen (#382).
+    const days = await ctx.tx.select().from(s.testDays).where(eq(s.testDays.clubId, clubId)).orderBy(s.testDays.id).for("update");
     const unique = once();
     const plan = ctx.check(rows, (row) => {
       const day = ctx.eventDay(row);
