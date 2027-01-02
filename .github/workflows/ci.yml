@@ -82,6 +82,28 @@ jobs:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
       - run: scripts/smoke-compose.sh
 
+  upgrade:
+    name: Update einer älteren Datenbank
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    services:
+      postgres:
+        image: postgres:16
+        env: { POSTGRES_USER: oh, POSTGRES_PASSWORD: oh, POSTGRES_DB: openhockey }
+        ports: ["5432:5432"]
+        options: >-
+          --health-cmd "pg_isready -U oh -d openhockey" --health-interval 5s --health-retries 10
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
+      - uses: pnpm/action-setup@73e46992e05b19abd31f2f3c20e0e7370d762115 # v6
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7
+        with: { node-version: 22, cache: pnpm }
+      - run: pnpm install --frozen-lockfile --filter '@openhockey/api...'
+      # age (BSD-3-Clause) wie im Sicherungsdienst; Protokoll mit Laufzeiten steht in der Zusammenfassung des Laufs.
+      - run: sudo apt-get update && sudo apt-get install -y --no-install-recommends age
+      - run: scripts/upgrade-test.sh
+        env: { TEST_DATABASE_URL: "postgres://oh:oh@localhost:5432/openhockey_test" }
+
   secrets:
     name: Geheimnis-Scan (gitleaks)
     runs-on: ubuntu-latest
