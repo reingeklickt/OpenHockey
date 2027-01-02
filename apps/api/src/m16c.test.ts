@@ -162,7 +162,7 @@ describe("M16 Teil C: Verlauf, Vergleich, Sichtbarkeit, Richtwerte", () => {
     const values = async (who: typeof old) => ((await who.get(`/players/${anna}/tests`).expect(200)).body.tests as { points: { value: number }[] }[]).map((t) => t.points.map((p) => p.value));
     await next.get(`/players/${anna}/tests`).expect(404);
 
-    // Erst in beiden Teams, dann nur noch im neuen. Seit vorgestern: Am Testtag von heute zählt der Kader von 12 Uhr UTC, sonst hinge der Test an der Uhrzeit.
+    // Erst in beiden Teams, dann nur noch im neuen. Seit vorgestern, damit der Testtag von heute kurz nach Mitternacht nicht vom Datum abhängt.
     await db.insert(s.teamMemberships).values({ playerId: anna, teamId: ids.u13, kind: "secondary", validFrom: new Date(Date.now() - 2 * 86_400_000) });
     expect(await values(next)).toEqual([[5, 4.9]]);
     expect(await values(old)).toEqual([[5, 4.9]]);

@@ -39,6 +39,7 @@ Elf Migrationen: 0065 ergänzt eine Spalte für den Rollenwechsel im Testsystem,
 - **Neuer Testtag mit Teilgruppe oder Termin**: Beim Anlegen wählt der Trainerstab, wer teilnimmt: ganzer Kader (wie bisher), eine Teilgruppe oder die Eingeladenen eines Termins. Mit Termin gilt dessen Datum in Vereinszeit, ein Nachtest an einem anderen Tag ist ein eigener Testtag. Wird der Termin verschoben, wandert ein offener Testtag ohne Werte mit. Mit Werten oder abgeschlossen behält er sein Datum, die Seite zeigt dann beide Tage. (#382)
 
 ### Behoben
+- **Testtag**: Wer erst nachmittags in ein Team kommt, steht am Testtag desselben Tages mit auf der Liste. Bisher zählte der Kader von 12 Uhr UTC, und Werte für ihn wurden abgelehnt (#497).
 - **Gesundheit**: Der Abschluss eines Eintrags kann nicht mehr vor seinem Beginn und nicht in der Zukunft liegen. Ein Zahlendreher im Jahr hätte den Eintrag samt Verlauf sonst schon beim nächsten Löschlauf entfernt. Beginn und Abschluss lassen sich jetzt über „Daten ändern“ berichtigen. Alte Einträge mit diesem Widerspruch löscht OpenHockey nicht nach Frist, sondern zeigt sie Berechtigten in der Teamübersicht mit „Daten prüfen“ (#455).
 - **Modulseiten auf Englisch**: Die Überschrift steht beim Laden nicht mehr kurz auf Deutsch da.
 - **Belastung im Team am Handy**: Das Verhältnis steht wieder ohne seitliches Rollen neben dem Namen. Der seit 0.13.0 längere Grund darunter schob es aus dem Bild.

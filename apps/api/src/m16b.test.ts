@@ -85,6 +85,28 @@ describe("M16 Teil B: Testtage", () => {
     expect((await coach.get(`/test-days/${id}`).expect(200)).body.players.map((p: any) => p.firstName)).toEqual(["Anna"]);
   });
 
+  it("#497: Teilnehmer sind alle, die an diesem Kalendertag in Vereinszeit im Team sind, unabhängig von der Uhrzeit", async () => {
+    const coach = await login("trainer@dummy.test");
+    const { id } = (await newDay(coach).expect(201)).body;
+    const [guest] = await db.insert(s.players).values({ clubId: ids.clubId, firstName: "Gast", lastName: "Mittag", birthDate: "2016-05-01" }).returning();
+    const there = async () => ((await coach.get(`/test-days/${id}`).expect(200)).body.players as { id: string }[]).filter((p) => p.id === guest!.id).length;
+    const member = async (...spans: [string, string | null][]) => {
+      await db.delete(s.teamMemberships).where(eq(s.teamMemberships.playerId, guest!.id));
+      for (const [from, to] of spans) await db.insert(s.teamMemberships).values({ playerId: guest!.id, teamId: ids.u11, kind: "secondary", validFrom: new Date(from), validTo: to ? new Date(to) : null });
+      return there();
+    };
+    // Der 20.11. in Berlin reicht von 19.11. 23:00 bis 20.11. 23:00 UTC.
+    expect(await member(["2026-11-20T15:30:00Z", null])).toBe(1); // nachmittags aufgenommen
+    await send(coach, "put", result(id, guest!.id, "test_sprint_30", 1), { value: 4.9 }).expect(200);
+    await db.delete(s.measurements).where(eq(s.measurements.playerId, guest!.id));
+    expect(await member(["2026-09-01T00:00:00Z", "2026-11-20T08:00:00Z"])).toBe(1); // vormittags gegangen
+    expect(await member(["2026-09-01T00:00:00Z", "2026-11-20T08:00:00Z"], ["2026-11-20T15:00:00Z", null])).toBe(1); // am selben Tag zurück: einmal
+    expect(await member(["2026-09-01T00:00:00Z", "2026-11-19T23:00:00Z"])).toBe(0); // am Vortag gegangen
+    expect(await member(["2026-11-20T23:00:00Z", null])).toBe(0); // erst am nächsten Tag
+    await member(); // aufräumen
+    await db.delete(s.players).where(eq(s.players.id, guest!.id));
+  });
+
   it("Versuch: idempotent, baseRevision gegen altes Handy, Plausibilität, Teilnehmer, Leeren", async () => {
     const coach = await login("trainer@dummy.test");
     const manager = await login("manager@dummy.test");
