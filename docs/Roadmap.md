@@ -1,6 +1,6 @@
 # Fahrplan
 
-Stand: 01.01.2027, Version 0.13.0.
+Stand: 02.01.2027, Version 0.14.0.
 
 Dieser Fahrplan zeigt, was fertig ist und was als Nächstes geplant ist. Die einzelnen Aufgaben stehen als Issues in den [Milestones](https://github.com/reingeklickt/OpenHockey/milestones) auf GitHub; jeder erledigte Milestone enthält die zugehörigen Pull Requests. Vor jedem neuen Meilenstein wird der Umfang in einem eigenen Plan (`docs/M<n>-Plan.md`) geschärft. Alle vorhandenen Funktionen bleiben dabei erhalten.
 
@@ -46,6 +46,11 @@ Dieser Fahrplan zeigt, was fertig ist und was als Nächstes geplant ist. Die ein
 | Vereinslogo und Farben | Vereinslogo, bis zu drei Vereinsfarben, beides auch auf Ausdrucken | 0.13.0 | [Plan](Vereinsauftritt-Plan.md) |
 | M23 Spielerpass und Anschluss-Kern | Spielerpass mit Gültigkeit, austauschbare Anschlüsse an Verbandssysteme mit Vorschlägen für den Trainerstab; noch ohne eingebautes Verbandssystem | 0.13.0 | [M23-Plan](M23-Plan.md) |
 | M24 Athletenkarriere | Stationen und Erfolge, Karrieredatei zum Mitnehmen beim Vereinswechsel, Erinnerung vor dem Anonymisieren | 0.13.0 | [M24-Plan](M24-Plan.md), [Karrieredatei](Karrieredatei.md) |
+| Verwaltung | Eigener Bereich mit Aufgaben, Modulen und Untermodulen, Protokoll und Seite je Person; Helferdienste, Fahrgemeinschaften und Teamwechsel abschaltbar | 0.14.0 | [Plan](Verwaltung-Plan.md), [Grundmodule](Grundmodule.md) |
+| M26 Vereinskonto | Anmeldung mit Google Workspace oder Microsoft 365, Termine aller Teams im Vereinskalender; einzeln einschaltbar, Standard aus; mit echten Konten noch nicht erprobt | 0.14.0 | [M26-Plan](M26-Plan.md), [Anleitung](Vereinskonto.md) |
+| M27 Mitglieder und Adressen | Kartei mit Anschrift, Familien und Zeiträumen, Import und Export, Mitgliederbereich, Online-Aufnahmeantrag, Mitgliederzahlen und Bestandsmeldung; Standard aus | 0.14.0 | [Plan](Mitglieder-Plan.md) |
+| M29 Finanzen, Teil A | Rechnungen mit Nummernkreis, PDF und Storno, Zahlungen von Hand; Standard aus | 0.14.0 | [Plan](Finanzen-Plan.md) |
+| Testbewertung | Leistungstests behalten den Richtwert, nach dem sie bewertet wurden; Berichtigung mit Grund, heutiger Maßstab getrennt | 0.14.0 | [Plan](Richtwerte-Stand-Plan.md) |
 
 ## Version 0.9.0
 
@@ -67,8 +72,6 @@ Die bisherige Reihenfolge folgte dem [Design-Dokument](V1-Design-Dokument.md) (V
 | Meilenstein | Inhalt |
 | --- | --- |
 | M23, letzter Teil | erstes eingebautes Verbandssystem (hockeydata), sobald Zugang und Zustimmung der Liga vorliegen ([Plan](M23-Plan.md)) |
-| M26 | Vereinskonto: Anmeldung mit Google Workspace oder Microsoft 365, Termine aller Teams im Vereinskalender; einzeln einschaltbar, Standard aus ([Plan](M26-Plan.md)) |
-| M27 | Mitglieder und Adressen: Kartei mit Anschrift, Familien und Zeiträumen, Import und Export, Mitgliederbereich, Online-Aufnahmeantrag, Mitgliederzahlen ([Plan](Mitglieder-Plan.md)); alle fünf Teile gebaut |
 | M28 | Saisonplanung: Trainingsart und Minuten je Termin, Soll und Ist je Altersklasse, Phasen und Wochenziele, Nachweis des Trainingsumfangs, Trainereinsatz ([Plan](Saisonplanung-Plan.md)) |
-| M29 | Finanzen: Rechnungen, Beiträge mit Lastschrift, Kontoauszug, Mahnungen, doppelte Buchführung mit importiertem Kontenrahmen, Belegen und Jahresabschluss ([Plan](Finanzen-Plan.md)); Rechnungen gebaut, Rest folgt |
+| M29, weitere Teile | Finanzen: Beiträge mit Lastschrift, Kontoauszug, Mahnungen, doppelte Buchführung mit importiertem Kontenrahmen, Belegen und Jahresabschluss ([Plan](Finanzen-Plan.md)) |
 | später | Puck-Erkennung mit eigenem Modell, Medienablage, Auswertungen und Export, Nachwuchs-Sichtung, Ernährung |
