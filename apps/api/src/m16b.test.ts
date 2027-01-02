@@ -43,6 +43,7 @@ beforeAll(async () => {
 });
 afterAll(() => app?.close());
 
+type Agent = Awaited<ReturnType<typeof login>>;
 const DAY = "2026-11-20";
 const newDay = (agent: any, body: object = {}) =>
   send(agent, "post", "/test-days", { teamId: ids.u11, heldOn: DAY, name: "Herbsttest", metricKeys: ["test_sprint_30", "test_broad_jump"], ...body });
@@ -122,6 +123,119 @@ describe("M16 Teil B: Testtage", () => {
     await send(coach, "delete", p).expect(404);
     const parent = await login("eltern@dummy.test");
     await send(parent, "put", result(id, await playerId("Anna"), "test_sprint_30", 1), { value: 4.8 }).expect(404);
+  });
+
+  describe("#382: Testtag zu einem Termin", () => {
+    const eventAt = async (startsAt: string, more: object = {}) => {
+      const start = new Date(startsAt);
+      const [e] = await db.insert(s.events).values({ teamId: ids.u11, type: "training", startsAt: start, endsAt: new Date(start.getTime() + 3600_000), location: "Testhalle", ...more }).returning();
+      return e!.id;
+    };
+    const move = (agent: Agent, id: string, startsAt: string) => send(agent, "patch", `/events/${id}`, { startsAt, endsAt: new Date(Date.parse(startsAt) + 3600_000).toISOString() });
+    const dayOf = async (agent: Agent, id: string) => (await agent.get(`/test-days/${id}`).expect(200)).body.day as { heldOn: string; eventDay: string | null };
+
+    it("gilt am Kalendertag des Termins in Vereinszeit, auch beim Ändern; ohne Termin bleibt das Datum frei", async () => {
+      const coach = await login("trainer@dummy.test");
+      // 23:15 UTC im Winter und 22:15 UTC im Sommer sind in Berlin schon der nächste Tag.
+      for (const [at, local, utc] of [["2027-01-01T23:15:00Z", "2027-01-02", "2027-01-01"], ["2027-07-01T22:15:00Z", "2027-07-02", "2027-07-01"]] as const) {
+        const eventId = await eventAt(at);
+        expect((await newDay(coach, { eventId, heldOn: utc }).expect(400)).body.details[0]).toContain("Datum des Termins");
+        const { id } = (await newDay(coach, { eventId, heldOn: local }).expect(201)).body;
+        expect(await dayOf(coach, id)).toMatchObject({ heldOn: local, eventDay: local });
+        await send(coach, "patch", `/test-days/${id}`, { heldOn: utc }).expect(400);
+        await send(coach, "patch", `/test-days/${id}`, { heldOn: local, name: "Umbenannt" }).expect(200);
+        // Der Nachtest an einem anderen Tag ist ein eigener Testtag ohne Termin.
+        const retest = (await newDay(coach, { heldOn: utc }).expect(201)).body.id;
+        await send(coach, "patch", `/test-days/${retest}`, { heldOn: local }).expect(200);
+        expect(await dayOf(coach, retest)).toMatchObject({ heldOn: local, eventDay: null });
+      }
+      const cancelled = await eventAt("2027-01-05T17:00:00Z", { status: "cancelled" });
+      await newDay(coach, { eventId: cancelled, heldOn: "2027-01-05" }).expect(409);
+    });
+
+    it("hat genau eine Quelle: Kader, Teilgruppe oder Eingeladene des Termins", async () => {
+      const coach = await login("trainer@dummy.test");
+      const [ben, anna] = [await playerId("Ben"), await playerId("Anna")];
+      const [g] = await db.insert(s.teamSubgroups).values({ teamId: ids.u11, clubId: ids.clubId, name: "Nachtest" }).returning();
+      await db.insert(s.teamSubgroupMembers).values([ben, anna].map((p) => ({ subgroupId: g!.id, playerId: p })));
+      const at = new Date(Date.now() + 2 * 86_400_000).toISOString();
+      const eventId = await eventAt(at, { nominatedOnly: true });
+      await db.insert(s.eventNominations).values({ eventId, playerId: ben });
+      const list = (await coach.get(`/teams/${ids.u11}/test-days`).expect(200)).body;
+      expect(list.sources.subgroups).toContainEqual({ id: g!.id, name: "Nachtest" });
+      const offered = list.sources.events.find((e: { id: string }) => e.id === eventId);
+      expect(offered).toMatchObject({ type: "training", subgroupName: null });
+      const count = async (body: object) => (await coach.get(`/test-days/${(await newDay(coach, { heldOn: offered.day, ...body }).expect(201)).body.id}`).expect(200)).body.players.length;
+      expect([await count({}), await count({ subgroupId: g!.id }), await count({ eventId })]).toEqual([10, 2, 1]);
+      await newDay(coach, { heldOn: offered.day, subgroupId: g!.id, eventId }).expect(400);
+      // Wer nur sieht, bekommt keine Auswahl.
+      expect((await (await login("kader@dummy.test")).get(`/teams/${ids.u11}/test-days`).expect(200)).body.sources).toEqual({ subgroups: [], events: [] });
+    });
+
+    it("wandert mit dem Termin nur offen und ohne Werte; sonst bleibt das Datum und die Abweichung ist sichtbar", async () => {
+      const coach = await login("trainer@dummy.test");
+      const ben = await playerId("Ben");
+      const eventId = await eventAt("2027-02-10T17:00:00Z");
+      const make = async () => (await newDay(coach, { eventId, heldOn: "2027-02-10" }).expect(201)).body.id as string;
+      const [empty, valued, closed] = [await make(), await make(), await make()];
+      await send(coach, "put", result(valued, ben, "test_sprint_30", 1), { value: 4.8 }).expect(200);
+      await send(coach, "patch", `/test-days/${closed}`, { closed: true }).expect(200);
+      const all = async () => Promise.all([empty, valued, closed].map(async (id) => { const d = await dayOf(coach, id); return [d.heldOn, d.eventDay]; }));
+
+      // Nur die Uhrzeit: kein Unterschied.
+      await move(coach, eventId, "2027-02-10T18:30:00Z").expect(200);
+      expect(await all()).toEqual(Array(3).fill(["2027-02-10", "2027-02-10"]));
+      await move(coach, eventId, "2027-02-12T17:00:00Z").expect(200);
+      expect(await all()).toEqual([["2027-02-12", "2027-02-12"], ["2027-02-10", "2027-02-12"], ["2027-02-10", "2027-02-12"]]);
+      const [m] = await db.select().from(s.measurements).where(eq(s.measurements.testDayId, valued));
+      expect(m!.measuredAt.toISOString()).toBe("2027-02-10T12:00:00.000Z");
+      // Auch von Hand wird ein erfasster Wert nicht auf den neuen Termintag gezogen.
+      await send(coach, "patch", `/test-days/${valued}`, { heldOn: "2027-02-12" }).expect(400);
+      // Zurück am alten Tag: keine Abweichung mehr.
+      await move(coach, eventId, "2027-02-10T17:00:00Z").expect(200);
+      expect(await all()).toEqual(Array(3).fill(["2027-02-10", "2027-02-10"]));
+    });
+
+    it("datiert einen Wert nicht um, der gleichzeitig mit der Terminverschiebung ankommt", async () => {
+      const coach = await login("trainer@dummy.test");
+      const ben = await playerId("Ben");
+      const eventId = await eventAt("2027-03-10T17:00:00Z");
+      const { id } = (await newDay(coach, { eventId, heldOn: "2027-03-10" }).expect(201)).body;
+      // Ein Wert ist geschrieben, aber noch nicht abgeschlossen: Die Verschiebung muss auf ihn warten und ihn dann sehen.
+      const [metric] = await db.select().from(s.metricDefinitions).where(and(eq(s.metricDefinitions.clubId, ids.clubId), eq(s.metricDefinitions.key, "test_sprint_30")));
+      let moved!: Promise<unknown>;
+      await db.transaction(async (tx) => {
+        await tx.select().from(s.testDays).where(eq(s.testDays.id, id)).for("update");
+        await tx.insert(s.measurements).values({ clubId: ids.clubId, playerId: ben, metricId: metric!.id, testDayId: id, attempt: 1, value: "4.8", source: "manual", measuredAt: new Date("2027-03-10T12:00:00Z") });
+        moved = move(coach, eventId, "2027-03-12T17:00:00Z").expect(200).then((r: unknown) => r);
+        await new Promise((r) => setTimeout(r, 400));
+      });
+      await moved;
+      expect(await dayOf(coach, id)).toMatchObject({ heldOn: "2027-03-10", eventDay: "2027-03-12" });
+    });
+
+    it("nimmt einen Wert nicht still am neuen Tag an, der während der Verschiebung auf dem Gerät wartete", async () => {
+      const coach = await login("trainer@dummy.test");
+      const ben = await playerId("Ben");
+      const eventId = await eventAt("2027-04-10T17:00:00Z");
+      const { id } = (await newDay(coach, { eventId, heldOn: "2027-04-10" }).expect(201)).body;
+      await move(coach, eventId, "2027-04-12T17:00:00Z").expect(200);
+      const p = result(id, ben, "test_sprint_30", 1);
+      const r = (await send(coach, "put", p, { value: 4.8, baseRevision: 0, heldOn: "2027-04-10" }).expect(409)).body;
+      expect(r).toMatchObject({ code: "day_moved", message: "Der Wert 4,8 gehört zum 10.04.2027, der Testtag ist inzwischen am 12.04.2027." });
+      await send(coach, "put", p, { value: 4.8, baseRevision: 0, heldOn: "2027-04-12" }).expect(200);
+      // CSV genauso: Wer den alten Tag vor sich hat, übernimmt erst nach dem Hinweis.
+      const other = (await newDay(coach, { eventId, heldOn: "2027-04-12" }).expect(201)).body.id;
+      const csv = `spieler_id;test_sprint_30_1\n${ben};4,6\n`;
+      const { hash } = (await send(coach, "post", `/test-days/${other}/import/preview`, { csv }).expect(201)).body;
+      const late = (await send(coach, "post", `/test-days/${other}/import`, { csv, hash, heldOn: "2027-04-10" }).expect(409)).body;
+      expect(late).toMatchObject({ code: "day_moved", message: expect.stringContaining("inzwischen am 12.04.2027") });
+      await send(coach, "post", `/test-days/${other}/import`, { csv, hash, heldOn: "2027-04-12" }).expect(201);
+      // Ohne Termin bleibt es wie bisher: Ein korrigiertes Datum nimmt wartende Werte mit.
+      const free = (await newDay(coach, { heldOn: "2027-04-10" }).expect(201)).body.id;
+      await send(coach, "patch", `/test-days/${free}`, { heldOn: "2027-04-11" }).expect(200);
+      await send(coach, "put", result(free, ben, "test_sprint_30", 1), { value: 4.8, baseRevision: 0, heldOn: "2027-04-10" }).expect(200);
+    });
   });
 
   it("#454: Eine alte Eingabe ersetzt nach dem Leeren nichts und holt nichts zurück; bewusst neu eingeben geht", async () => {

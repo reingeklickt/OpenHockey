@@ -7,7 +7,7 @@ import { useTranslations } from "next-intl";
 import { api, useMe } from "../../../../lib/api";
 import { baseOf, discard, enqueue, flush, list as outboxList, onSentElsewhere, takeOver, waitLabel, type OutboxEntry } from "../../../../lib/outbox";
 import { Actions, Button, Field, Loading, LoadError, Notice, SelectField, Shell, Surface } from "../../../../lib/ui";
-import { cellKey, fmtValue, parseInput, playerName, type DayResponse, type DayTest } from "../../testday";
+import { cellKey, dayLabel, fmtValue, parseInput, playerName, type DayResponse, type DayTest } from "../../testday";
 import st from "../../tests.module.css";
 import { tx } from "../../../../lib/locale";
 
@@ -64,6 +64,7 @@ export default function Erfassen() {
   const news = useRef({ heard: 0, known: 0 });
   /** Zähler beim Beginn des laufenden Sendens; mehrere Auslöser teilen sich einen Lauf. */
   const sendStart = useRef<number | null>(null);
+  const movedSeen = useRef(new Set<string>());
   const loads = useRef({ started: 0, applied: 0 });
   /** Felder, die auf das Loslassen von „Weiter“ oder „Zurück“ warten; `null`: kein Knopf gedrückt. */
   const pressed = useRef<(() => void)[] | null>(null);
@@ -130,7 +131,12 @@ export default function Erfassen() {
         return next;
       });
     }
-    await refreshQueue();
+    // Der Testtag ist mit seinem Termin gewandert (#382): neues Datum holen, damit nicht auch jede weitere Eingabe abgelehnt wird.
+    for (const e of (await refreshQueue()) ?? []) {
+      if (e.failed?.code !== "day_moved" || movedSeen.current.has(e.version ?? e.id)) continue;
+      movedSeen.current.add(e.version ?? e.id);
+      news.current.heard++;
+    }
     if (news.current.heard > news.current.known && loaded.current) await load(true);
   }, [scope, refreshQueue, load]);
 
@@ -190,7 +196,7 @@ export default function Erfassen() {
     try {
       await enqueue(scope, k, v === null
         ? { method: "DELETE", path: `${path}?revision=${base}`, over }
-        : { method: "PUT", path, over, body: { value: v, baseRevision: base } });
+        : { method: "PUT", path, over, body: { value: v, baseRevision: base, heldOn: data?.day.heldOn } });
     } catch {
       setUnsaved((u) => ({ ...u, [k]: { playerId, test: t, attempt } }));
       return;
@@ -282,6 +288,7 @@ export default function Erfassen() {
       {cleanup && !unreadable && <Notice tone="warning">{tr("aufraeumenGingNicht")}</Notice>}
       {hint && <Notice tone="warning">{hint}</Notice>}
       {error && <Notice tone="error">{error}</Notice>}
+      {day.eventDay && day.eventDay !== day.heldOn && <Notice tone="info">{tl("terminAbweichung", { termin: dayLabel(day.eventDay), datum: dayLabel(day.heldOn) })}</Notice>}
       {day.closed && <Notice tone="warning">{tr("derTesttagIstAbgeschlossen")}</Notice>}
       {failed.map((f) => (
         <Notice key={f.id} tone="error">{tr("nichtGespeichert", { v1: nameOf(f.id), message: f.failed!.message })}{" "}

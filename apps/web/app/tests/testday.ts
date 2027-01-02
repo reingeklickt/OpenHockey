@@ -9,7 +9,7 @@ export interface DayTest {
 export interface DayPlayer { id: string; firstName: string; lastName: string; number: number | null }
 export interface DayResult { playerId: string; key: string; attempt: number; value: number; revision: number }
 export interface DayResponse {
-  day: { id: string; teamId: string; teamName: string; name: string; heldOn: string; closed: boolean };
+  day: { id: string; teamId: string; teamName: string; name: string; heldOn: string; closed: boolean; /** Kalendertag des Termins, null ohne Termin (#382). */ eventDay?: string | null };
   tests: DayTest[]; players: DayPlayer[]; results: DayResult[]; cleared?: Omit<DayResult, "value">[]; canManage: boolean; canRecord: boolean;
 }
 

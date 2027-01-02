@@ -69,6 +69,7 @@ export default function TestDay() {
     <Shell title={day.name} wide back={{ href: `/tests?team=${day.teamId}`, label: tq("alleTesttage") }}>
       <p className={st.lead}>{day.teamName}, {dayLabel(day.heldOn)}{day.closed ? tq("abgeschlossen") : ""}</p>
       {error && <Notice tone="error">{error}</Notice>}
+      {day.eventDay && day.eventDay !== day.heldOn && <Notice tone="info">{tl("terminAbweichung", { termin: dayLabel(day.eventDay), datum: dayLabel(day.heldOn) })}</Notice>}
       <Actions>
         {data.canRecord && !day.closed && <a className={st.primaryLink} href={`/tests/${id}/erfassen`}><PencilLine size={18} aria-hidden />{tq("erfassen")}</a>}
         {data.canRecord && <Button variant="secondary" onPress={download}><Download size={18} aria-hidden />{tq("csvVorlage")}</Button>}
@@ -107,13 +108,13 @@ export default function TestDay() {
         )}
       </Section>
 
-      {data.canRecord && !day.closed && <CsvUpload id={id} onDone={load} />}
+      {data.canRecord && !day.closed && <CsvUpload id={id} heldOn={day.heldOn} onDone={load} />}
       <WhoSees>{tq("denTesttagSiehtDer")}</WhoSees>
     </Shell>
   );
 }
 
-function CsvUpload({ id, onDone }: { id: string; onDone: () => void }) {
+function CsvUpload({ id, heldOn, onDone }: { id: string; heldOn: string; onDone: () => void }) {
   const tq = useTranslations("leistungstests.testtag");
   const toast = useToast();
   const [csv, setCsv] = useState<string | null>(null);
@@ -138,11 +139,11 @@ function CsvUpload({ id, onDone }: { id: string; onDone: () => void }) {
     if (!csv || !preview) return;
     setBusy(true); setError("");
     try {
-      const r = await api<{ written: number }>(`/test-days/${id}/import`, { method: "POST", body: { csv, overwrite, hash: preview.hash } });
+      const r = await api<{ written: number }>(`/test-days/${id}/import`, { method: "POST", body: { csv, overwrite, hash: preview.hash, heldOn } });
       toast.show(tq("werteUebernommen", { written: r.written }));
       setCsv(null); setPreview(null); setName("");
       onDone();
-    } catch (e: any) { setError(e.message); } finally { setBusy(false); }
+    } catch (e: any) { setError(e.message); if (e.body?.code === "day_moved") onDone(); } finally { setBusy(false); }
   }
 
   return (

@@ -3,15 +3,16 @@ import {
 } from "@nestjs/common";
 import { ApiTags } from "@nestjs/swagger";
 import { ThrottlerGuard } from "@nestjs/throttler";
-import { and, asc, desc, eq, inArray, sql } from "drizzle-orm";
+import { and, asc, desc, eq, gte, inArray, lte, sql } from "drizzle-orm";
 import { z } from "zod";
 import {
-  can, METRIC_KEY, suggestProgram, testAge, testAttemptSchema, testDayCreateSchema, testDayPatchSchema, testImportSchema, testValueProblem,
+  can, localDate, METRIC_KEY, suggestProgram, testAge, testAttemptSchema, testDayCreateSchema, testDayPatchSchema, testImportSchema, testValueProblem,
   type ActorContext, type MetricDefinition,
 } from "@openhockey/shared";
 import { invitedPlayersAt, schema as s, teamPlayersAt, writeWithAudit, type Db, type Tx } from "@openhockey/db";
 import { AuthGuard } from "./auth.guard";
 import { csvCell, csvHash, parseTestCsv } from "./csv-import";
+import { clubTimezone } from "./event-access";
 import { invalidInput, parse, pgCode, requireActor, uuidPipe } from "./http";
 import { RequiresModule } from "./module-key";
 import { clearAttempt, clearedAttempts, clearedRevision, withRevisions } from "./test-attempts";
@@ -27,6 +28,10 @@ type TestAction = "test:manage" | "test:record" | "test:view";
 const noonOf = (day: string) => new Date(`${day}T12:00:00Z`);
 const attemptSchema = z.coerce.number().int().min(1).max(10);
 const revisionSchema = z.coerce.number().int().min(0).optional();
+/** Termine zur Auswahl beim neuen Testtag: so viele Tage zurück und voraus. */
+const EVENT_CHOICE_DAYS = { back: 30, ahead: 60 };
+const OTHER_DAY = "Ein Testtag zu einem Termin hat das Datum des Termins. Für einen anderen Tag bitte einen eigenen Testtag ohne Termin anlegen.";
+const dotted = (day: string) => day.split("-").reverse().join(".");
 const sameValue = (a: string | number, b: number) => Math.abs(Number(a) - b) < 1e-9;
 
 export interface TestInfo {
@@ -148,8 +153,28 @@ export class TestDaysController {
     if (d.closedAt) throw new ConflictException({ message: "Der Testtag ist abgeschlossen.", code: "closed" });
   }
 
-  private dayView(d: Day, teamName: string) {
-    return { id: d.id, teamId: d.teamId, teamName, name: d.name, heldOn: d.heldOn, closed: d.closedAt !== null, subgroupId: d.subgroupId, eventId: d.eventId };
+  /** #382: Kalendertag des Termins in Vereinszeit, null ohne Termin. Weicht er von `heldOn` ab, zeigt die Oberfläche beide. */
+  private async eventDay(q: Db | Tx, d: Pick<Day, "eventId" | "clubId">) {
+    if (!d.eventId) return null;
+    const [ev] = await q.select({ startsAt: s.events.startsAt }).from(s.events).where(eq(s.events.id, d.eventId));
+    return ev ? localDate(ev.startsAt, await clubTimezone(q, d.clubId)) : null;
+  }
+
+  /** #382: Woraus ein neuer Testtag seine Teilnehmer nehmen kann: Teilgruppen und geplante Termine um heute herum. */
+  private async sourcesFor(a: ActorContext, teamId: string) {
+    const now = Date.now(), tz = await clubTimezone(this.db, a.clubId);
+    const subgroups = await this.db.select({ id: s.teamSubgroups.id, name: s.teamSubgroups.name }).from(s.teamSubgroups)
+      .where(eq(s.teamSubgroups.teamId, teamId)).orderBy(asc(s.teamSubgroups.sort), asc(s.teamSubgroups.name));
+    const seesEvents = can(a, "event:view", { type: "event", clubId: a.clubId, teamId }, new Date(now));
+    const events = seesEvents ? await this.db.select({ id: s.events.id, type: s.events.type, startsAt: s.events.startsAt, subgroupId: s.events.subgroupId }).from(s.events)
+      .where(and(eq(s.events.teamId, teamId), eq(s.events.status, "planned"), gte(s.events.startsAt, new Date(now - EVENT_CHOICE_DAYS.back * 86_400_000)),
+        lte(s.events.startsAt, new Date(now + EVENT_CHOICE_DAYS.ahead * 86_400_000)))).orderBy(asc(s.events.startsAt)) : [];
+    const names = new Map(subgroups.map((g) => [g.id, g.name]));
+    return { subgroups, events: events.map(({ subgroupId, ...e }) => ({ ...e, day: localDate(e.startsAt, tz), subgroupName: subgroupId ? names.get(subgroupId) ?? null : null })) };
+  }
+
+  private dayView(d: Day, teamName: string, eventDay: string | null) {
+    return { id: d.id, teamId: d.teamId, teamName, name: d.name, heldOn: d.heldOn, closed: d.closedAt !== null, subgroupId: d.subgroupId, eventId: d.eventId, eventDay };
   }
 
   // ---------- Testtage ----------
@@ -173,6 +198,7 @@ export class TestDaysController {
       canManage,
       // M21 Teil B: Programme für den neuen Testtag, vorgeschlagen nach den Altern der heutigen Spieler (Altersbezug des Vereins).
       ...(canManage ? await this.programsFor(a.clubId, teamId) : { programs: [], suggestedProgramId: null }),
+      sources: canManage ? await this.sourcesFor(a, teamId) : { subgroups: [], events: [] },
       ageGroup: team?.ageGroup ?? "",
     };
   }
@@ -195,7 +221,7 @@ export class TestDaysController {
     const tests = await this.testsOf(this.db, d.id);
     const keyOf = new Map(tests.map((t) => [t.id, t.key]));
     return {
-      day: this.dayView(d, team?.name ?? ""),
+      day: this.dayView(d, team?.name ?? "", await this.eventDay(this.db, d)),
       tests: tests.map(({ id: _id, ...t }) => t),
       players: await this.participants(this.db, d),
       results: (await this.results(this.db, d.id)).map((r) => ({ playerId: r.playerId, key: keyOf.get(r.metricId) ?? "", attempt: r.attempt, value: r.value, revision: r.revision })),
@@ -217,12 +243,15 @@ export class TestDaysController {
       const [g] = await this.db.select().from(s.teamSubgroups).where(and(eq(s.teamSubgroups.id, v.subgroupId), eq(s.teamSubgroups.teamId, v.teamId)));
       if (!g) throw invalidInput("Teilgruppe gehört nicht zu diesem Team");
     }
-    if (v.eventId) {
-      const [ev] = await this.db.select().from(s.events).where(and(eq(s.events.id, v.eventId), eq(s.events.teamId, v.teamId)));
-      if (!ev) throw invalidInput("Termin gehört nicht zu diesem Team");
-    }
     const tests = await this.pickTests(a.clubId, v.metricKeys);
     return writeWithAudit(this.db, a, "test:manage", { op: "test_day_create", teamId: v.teamId, heldOn: v.heldOn, tests: v.metricKeys }, async (tx) => {
+      if (v.eventId) {
+        // Sperre: Ein gleichzeitig verschobener Termin lässt keinen Testtag am alten Tag zurück.
+        const [ev] = await tx.select().from(s.events).where(and(eq(s.events.id, v.eventId), eq(s.events.teamId, v.teamId))).for("share");
+        if (!ev) throw invalidInput("Termin gehört nicht zu diesem Team");
+        if (ev.status === "cancelled") throw new ConflictException("Termin ist abgesagt");
+        if (v.heldOn !== localDate(ev.startsAt, await clubTimezone(tx, a.clubId))) throw invalidInput(OTHER_DAY);
+      }
       const [d] = await tx.insert(s.testDays).values({
         clubId: a.clubId, teamId: v.teamId, subgroupId: v.subgroupId, eventId: v.eventId, heldOn: v.heldOn, name: v.name, createdBy: a.userId,
       }).returning();
@@ -254,12 +283,22 @@ export class TestDaysController {
         .where(and(eq(s.metricDefinitions.clubId, a.clubId), eq(s.metricDefinitions.category, "test"), inArray(s.metricDefinitions.key, v.metricKeys)));
     }
     return writeWithAudit(this.db, a, "test:manage", { op: "test_day_update", testDayId: id, ...v }, async (tx) => {
+      // Gesperrt gelesen: Der Termin kann den Testtag seit der Prüfung oben verschoben haben.
+      const [now] = v.heldOn ? await tx.select().from(s.testDays).where(eq(s.testDays.id, id)).for("update") : [d];
+      if (!now) throw new NotFoundException();
+      const newDate = v.heldOn && v.heldOn !== now.heldOn ? v.heldOn : null;
+      if (now.eventId && newDate) {
+        // #382: Das Datum kommt vom Termin. Ihm folgen darf ein Testtag nur ohne Werte.
+        if (newDate !== await this.eventDay(tx, now)) throw invalidInput(OTHER_DAY);
+        const [value] = await tx.select({ id: s.measurements.id }).from(s.measurements).where(eq(s.measurements.testDayId, id)).limit(1);
+        if (value) throw invalidInput("Zu diesem Testtag sind schon Werte erfasst, sein Datum bleibt deshalb.");
+      }
       const set = {
-        ...(v.name === undefined ? {} : { name: v.name }), ...(v.heldOn === undefined ? {} : { heldOn: v.heldOn }),
+        ...(v.name === undefined ? {} : { name: v.name }), ...(newDate ? { heldOn: newDate } : {}),
         ...(v.closed === undefined ? {} : { closedAt: v.closed ? (d.closedAt ?? new Date()) : null }),
       };
       if (Object.keys(set).length) await tx.update(s.testDays).set(set).where(eq(s.testDays.id, id));
-      if (v.heldOn && v.heldOn !== d.heldOn) await tx.update(s.measurements).set({ measuredAt: noonOf(v.heldOn) }).where(eq(s.measurements.testDayId, id));
+      if (newDate) await tx.update(s.measurements).set({ measuredAt: noonOf(newDate) }).where(eq(s.measurements.testDayId, id));
       if (tests && v.metricKeys) {
         const byKey = new Map(tests.map((t) => [t.key, t.id]));
         await tx.delete(s.testDayMetrics).where(eq(s.testDayMetrics.testDayId, id));
@@ -313,6 +352,10 @@ export class TestDaysController {
       // Sperre auf den Testtag: Abschließen und Erfassen laufen nicht durcheinander.
       const [locked] = await tx.select().from(s.testDays).where(eq(s.testDays.id, id)).for("update");
       this.assertOpen(locked!);
+      // #382: Der Testtag ist seinem Termin gefolgt, während dieser Wert auf dem Gerät wartete. Ohne Nachfrage bekäme er ein falsches Datum.
+      if (locked!.eventId && v.heldOn && v.heldOn !== locked!.heldOn) {
+        throw new ConflictException({ message: `Der Wert ${String(v.value).replace(".", ",")} gehört zum ${dotted(v.heldOn)}, der Testtag ist inzwischen am ${dotted(locked!.heldOn)}.`, code: "day_moved" });
+      }
       const where = and(eq(s.measurements.testDayId, id), eq(s.measurements.playerId, playerId), eq(s.measurements.metricId, test.id), eq(s.measurements.attempt, attempt));
       const [existing] = await tx.select().from(s.measurements).where(where).for("update");
       if (existing) {
@@ -439,6 +482,9 @@ export class TestDaysController {
       return await writeWithAudit(this.db, a, "test:record", { op: "test_import", testDayId: id, count: todo.length, overwrite: input.overwrite }, async (tx) => {
         const [locked] = await tx.select().from(s.testDays).where(eq(s.testDays.id, id)).for("update");
         this.assertOpen(locked!);
+        if (locked!.eventId && locked!.heldOn !== (input.heldOn ?? d.heldOn)) {
+          throw new ConflictException({ message: `Der Testtag ist inzwischen am ${dotted(locked!.heldOn)}. Bitte prüfen, ob die Werte zu diesem Tag gehören, und dann noch einmal übernehmen.`, code: "day_moved" });
+        }
         const at = noonOf(locked!.heldOn);
         const fresh = await withRevisions(tx, todo.filter((v) => v.status === "new").map((v) => ({ testDayId: id, playerId: v.playerId, metricId: v.testId, attempt: v.attempt, value: String(v.value) })));
         for (const v of fresh) await tx.insert(s.measurements).values({ ...v, clubId: a.clubId, measuredAt: at, source: "manual", recordedBy: a.userId });

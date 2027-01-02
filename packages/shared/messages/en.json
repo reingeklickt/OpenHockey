@@ -292,6 +292,7 @@
     "fehler": "That didn't work."
   },
   "leistungstests": {
+    "terminAbweichung": "The linked event is now on {termin}. The test day keeps its date {datum}, recorded values are not moved.",
     "modulAus": "Fitness tests are switched off for this club.",
     "verlauf": {
       "titel": "Fitness tests",
@@ -489,7 +490,15 @@
       "bitteMindestensEinenTest": "Please choose at least one test.",
       "testtagAngelegt": "Test day created.",
       "datum": "Date",
-      "teilnehmerSindAlleSpieler": "Participants are all athletes on the roster on that day. Tests in the order they are chosen.",
+      "quelle": "Who takes part?",
+      "quelleKader": "Whole roster",
+      "quelleTeilgruppen": "Subgroups",
+      "quelleTermine": "Events",
+      "quelleKaderHinweis": "All athletes on the roster on that day.",
+      "quelleTeilgruppeHinweis": "Only the athletes in this subgroup.",
+      "quelleTerminHinweis": "Only those invited to the event.",
+      "datumVomTermin": "The date comes from the event. For a retest on another day, please create a separate test day without an event.",
+      "testReihenfolge": "Tests appear in the order they are chosen.",
       "versuche2": "{attempts} attempts",
       "anlegen": "Create",
       "eigenenTestAnlegen": "Create own test",
