@@ -239,6 +239,24 @@ export const MODULES = {
     parent: "members",
     tables: ["member_figures"],
   },
+  finance: {
+    area: "club",
+    name: "Finanzen",
+    description: "Kern für Rechnungen und später Beiträge, Bank und Buchhaltung: Angaben des Vereins, Zahler und Empfänger, offene Posten, Zahlungen und Belege mit gesetzlichen Aufbewahrungsfristen. Keine Steuerberatung.",
+    default: false,
+    tables: ["finance_settings", "fiscal_years", "finance_tax_status", "finance_parties", "finance_categories", "money_accounts", "number_series", "claims", "claim_lines", "claim_adjustments", "payments", "payment_allocations", "finance_files", "finance_log", "finance_requests"],
+  },
+  invoices: {
+    name: "Rechnungen",
+    description: "Rechnungen schreiben, mit fortlaufender Nummer ausstellen, als PDF laden, Zahlungen eintragen und stornieren.",
+    default: false,
+    parent: "finance",
+    tables: ["invoices", "invoice_lines"],
+  },
+  dues: { name: "Beiträge", description: "Beiträge nach Regeln berechnen und festsetzen.", planned: true, parent: "finance" },
+  direct_debit: { name: "Lastschrift", description: "Beiträge und Rechnungen per Lastschrift einziehen.", planned: true, parent: "finance" },
+  bank_import: { name: "Kontoauszug", description: "Kontoauszüge einlesen und Zahlungen zuordnen.", planned: true, parent: "finance" },
+  accounting: { name: "Buchhaltung", description: "Doppelte Buchführung mit Belegen, Auswertungen und Jahresabschluss.", planned: true, parent: "finance" },
   assessments: {
     area: "performance",
     name: "Einschätzungen",
@@ -281,7 +299,7 @@ export const isSensitiveModule = (id: ModuleId) => (SENSITIVE_MODULES as readonl
  * M27 (F2): Ist einer dieser Bereiche an, brauchen Admins und alle mit Rechten darin den zweiten Faktor. Das Adressbuch gehört dazu (Anschriften
  * des ganzen Vereins), ist aber kein Bereich mit Gesundheitsdaten: An `SENSITIVE_MODULES` hängen auch Einwilligung und Zugriffsprotokoll.
  */
-export const MFA_MODULES = [...SENSITIVE_MODULES, "members"] as const satisfies readonly ModuleId[];
+export const MFA_MODULES = [...SENSITIVE_MODULES, "members", "finance"] as const satisfies readonly ModuleId[];
 export const isMfaModule = (id: ModuleId) => (MFA_MODULES as readonly ModuleId[]).includes(id);
 
 const def = (id: ModuleId): ModuleDef => MODULES[id];

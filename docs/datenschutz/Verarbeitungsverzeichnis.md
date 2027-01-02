@@ -205,6 +205,15 @@ Rechtsgrundlagen sind Vorschläge und gehören in die Prüfung. Fristen: siehe [
 - **Zahlen und Bestandsmeldung (Untermodul, Standard aus):** OpenHockey zählt Mitglieder zu einem Stichtag nach Alter, Geschlecht, Mitgliedsart und Abteilung und nennt Personen mit `member:view` runde Geburtstage ab 18 und Jubiläen. Empfänger der Meldung ist der Landessportbund des Vereins: Der Verein lädt eine Datei mit Zahlen je Geburtsjahrgang, Geschlecht und Fachverband herunter und reicht sie selbst ein. Sie enthält keine Namen von Mitgliedern, aber eine Ansprechperson des Vereins; bei kleinen Jahrgängen kann eine Zahl trotzdem auf eine einzelne Person hinweisen. Rechtsgrundlage (Vorschlag): Art. 6 Abs. 1 lit. f DSGVO (Pflichten des Vereins aus seiner Mitgliedschaft im Landessportbund). Summen zum 1. Januar bleiben ohne Personenbezug erhalten.
 - **Einwilligungen von Mitgliedern** (z. B. Fotos auf der Website): Zweck und Wortlaut legt der Verein fest. Gespeichert werden Wortlaut, Fassung, wer zugestimmt hat, Zeitpunkt und Widerruf. Rechtsgrundlage: Art. 6 Abs. 1 lit. a DSGVO, der Nachweis danach Art. 7 Abs. 1 DSGVO. Widerruf jederzeit unter „Mein Konto“, „Mitgliedschaft“.
 
+## 2u. Finanzen: Rechnungen und Zahlungen (Modul Standard aus, M29)
+
+- **Zweck:** Rechnungen des Vereins schreiben und aufbewahren, Zahlungen und offene Beträge nachhalten.
+- **Betroffene:** Empfänger und Zahler von Rechnungen (Mitglieder, Sorgeberechtigte, Teilnehmende, Ansprechpersonen von Firmen), auch ohne Konto; Personen, die Belege bearbeiten.
+- **Daten:** Name, Anschrift, E-Mail und laufende Nummer des Zahlers; Rechnung mit Positionen, Zeitraum, Beträgen und Text; Zahlungen mit Tag, Betrag, Konto und Verwendungszweck; hochgeladene Belege; Erlass und Ausbuchung mit Grund; Protokoll der Vorgänge mit Person und Zeit. In Positionen und Verwendungszweck gehören keine Gesundheitsdaten.
+- **Rechtsgrundlage (Vorschlag):** Vertrag oder Mitgliedschaft (Art. 6 Abs. 1 lit. b DSGVO), Aufbewahrung als gesetzliche Pflicht (Art. 6 Abs. 1 lit. c DSGVO mit § 14b UStG und § 147 AO).
+- **Empfänger:** Admins und Personen mit `finance:view`, `finance:manage` oder `finance:bank` (über Gruppen vergebbar), jeweils mit zweitem Faktor; der Empfänger der Rechnung; auf Verlangen Finanzamt und Steuerberatung. OpenHockey verschickt Rechnungen nicht selbst.
+- **Frist:** Rechnungen und Zahlungen 8 Jahre, Protokoll 10 Jahre, jeweils ab Jahresende und länger, solange ein Betrag offen ist oder der Verein das Geschäftsjahr noch braucht; Entwürfe 90 Tage; Zahler ohne Beleg 365 Tage (Löschkonzept `rechnungen`, `finanz_protokoll`, `rechnungsentwurf`, `zahler`). Wird der Eintrag im Adressbuch früher gelöscht, bleiben Name und Anschrift nur am Beleg, für neue Rechnungen gesperrt.
+
 ## 3. Termine, Zusagen und Ausfallmeldungen
 
 - **Zweck:** Training und Spiele planen, Zu- und Absagen sammeln.

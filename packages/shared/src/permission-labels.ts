@@ -68,6 +68,9 @@ export const ACTION_LABELS: Readonly<Record<Action, string>> = {
   "member:view": "Adressbuch des Vereins mit Mitgliedern und Anschriften sehen",
   "member:manage": "Mitglieder und Adressen anlegen und ändern",
   "member:export": "Listen aus dem Adressbuch herunterladen",
+  "finance:view": "Finanzen ansehen: Rechnungen, Zahlungen und offene Posten",
+  "finance:manage": "Rechnungen ausstellen, Zahlungen eintragen und Angaben für Rechnungen pflegen",
+  "finance:bank": "Bankkonten des Vereins sehen und ändern",
   "assessment:manage": "Einschätzungen der Athleten schreiben, lesen und freigeben",
 };
 

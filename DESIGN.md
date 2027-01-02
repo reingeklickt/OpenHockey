@@ -197,6 +197,10 @@ Tiefe entsteht über Flächenhelligkeit (Grund, Gruppe, Füllung), nicht über R
 - **Leerer Zustand:** Symbol, freundlicher Satz, nächster sinnvoller Schritt („Alles besetzt. Dienste im Januar ansehen“).
 - **Formularfehler:** am Feld, in normaler Sprache, sagt was zu tun ist („Dieses Datum gibt es nicht. Bitte TT.MM.JJJJ prüfen.“).
 - **Live-Erfassung an der Bande:** Anzeigetafel und Knöpfe bilden eine Einheit. Links steht immer das eigene Team, rechts der Gegner, von der Tafel über die Schüsse bis zu den Knöpfen; die Knöpfe heißen nur „Tor“, „Schuss“, „Bully gewonnen“, „Strafe“, die Spalte sagt, für wen. „Tor“ ist das größte Ziel (88 px), für uns als Primärknopf, für den Gegner als Sekundärknopf. Ein Schuss ist ein Tipp mit „Rückgängig“. In Ereignislisten steht links eine feste Spalte mit dem Zwischenstand nach jedem Tor, Schüsse sind leiser gesetzt.
+- **Betrag (`Money`):** immer mit zwei Nachkommastellen und Währung, Ziffern gleich breit, bricht nie um, Minus als Zeichen und nie nur in Rot.
+- **Betragsfeld (`MoneyField`):** rechtsbündig, nimmt Komma, Tausenderpunkte und „€“ an, schreibt den Betrag beim Verlassen aus; Unlesbares bleibt stehen und wird am Feld erklärt.
+- **Summenfeld (`SumPanel`):** Beschriftung links, Betrag rechts, die Endsumme größer unter einer Linie. Am Rechner rechts neben dem Inhalt, am Handy darunter.
+- **Endgültige Schritte:** Was sich nicht zurücknehmen lässt (Rechnung ausstellen), fragt mit Empfänger und Betrag nach, der Knopf nennt die Handlung, und der Fokus liegt auf „Zurück“ (`careful`).
 - **Kalender:** heute als dunkler Kreis (`text`), Spiele in Vereinsfarbe, Training in `info`, abgesagt durchgestrichen in `error`.
 
 Jede Komponente braucht Zustände für leer, lädt, Fehler und sehr langen Inhalt.
@@ -248,3 +252,4 @@ Jede Komponente braucht Zustände für leer, lädt, Fehler und sehr langen Inhal
 | 2026-12-22 | Zusage in der Terminliste als Radiogruppe (Pfeiltasten, Name mit Termin), ohne Netz in der Warteschlange mit „wird gesendet“, nach „Nein“ Hinweis auf eigene Dienste; Suche findet alte Menünamen; „Mein Konto“ als Zeile unter Team; ab vier Kindern Auswahlliste | Plan-Design-Review D5–D7, D9, D11 (Empfehlungen als Arbeitsgrundlage, im Projekt abgestimmt) |
 | 2026-12-31 | Vereinslogo und bis zu zwei Akzentfarben am Vereinskopf, an der Trikotzahl und auf Ausdrucken; Knöpfe und Links bleiben in der Hauptfarbe | Nico: viele Vereine haben bis zu drei Farben, das Logo fehlte. Ersetzt „Vereinsfarbe als einzige Akzentfarbe“ vom 14.12. nur insoweit |
 | 2027-01-01 | Eigene Verwaltung für Admins mit eigenem Menü, Startseite „Zu erledigen“, Seite je Modul mit Untermodulen und Protokoll; ersetzt die lange Seite „Einstellungen“ samt Seitenverzeichnis (18.12.) | Nico: Es fehlt eine zentrale Verwaltung des Vereins, alles soll über Module und Untermodule laufen; Plan docs/Verwaltung-Plan.md |
+| 2027-01-01 | Finanzen: eigener Abschnitt im Menü der Verwaltung, auch für Personen ohne Adminrolle; Überblick beginnt mit „Zu erledigen“; `Money`, `MoneyField`, `SumPanel`, Rückfrage vor endgültigen Schritten | M29 Teil A, docs/Finanzen-Plan.md, Abschnitt 18 |

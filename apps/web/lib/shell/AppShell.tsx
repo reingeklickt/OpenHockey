@@ -186,14 +186,14 @@ function AdminNav({ me, path }: { me: Me; path: string }) {
   useEffect(() => { back.current?.closest("nav")?.querySelector("[aria-current]")?.scrollIntoView({ block: "nearest" }); }, [path]);
   return (
     <>
-      <a ref={back} href={homePath(me)} className={s.sideLink}><ChevronLeft size={18} aria-hidden />{t("verlassen")}</a>
+      <a ref={back} href={me.isAdmin ? homePath(me) : "/vereinsbereich"} className={s.sideLink}><ChevronLeft size={18} aria-hidden />{t(me.isAdmin ? "verlassen" : "zumVerein")}</a>
       {ADMIN_SECTIONS.map((sec) => {
         const items = ADMIN_ENTRIES.filter((e) => e.section === sec && e.show(me));
         if (!items.length) return null;
         return (
           <div key={sec} className={s.sideSection}>
             <h2 className={s.sideTitle}>{t(`abschnitt.${sec}`)}</h2>
-            <ul>{items.map((i) => <li key={i.href}><SideLink item={i} active={i === current} me={me} /></li>)}</ul>
+            <ul>{items.map((i) => <li key={i.href}><SideLink item={{ ...i, label: i.short ?? i.label }} active={i === current} me={me} /></li>)}</ul>
           </div>
         );
       })}

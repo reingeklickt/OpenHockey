@@ -1,15 +1,17 @@
-import { ArrowLeftRight, BellRing, Blocks, BookUser, Boxes, Building2, CalendarDays, CalendarSync, ClipboardList, Download, FlaskConical, Gauge, Handshake, HeartPulse, IdCard, KeyRound, LogIn, Network, Palette, Plug, ScrollText, ShieldCheck, SlidersHorizontal, UsersRound, Watch, type LucideIcon } from "lucide-react";
+import { ArrowLeftRight, BellRing, Blocks, BookUser, Boxes, Building2, CalendarDays, CalendarSync, ClipboardList, Download, FlaskConical, Gauge, Handshake, HeartPulse, IdCard, KeyRound, LogIn, Network, Palette, Plug, ReceiptText, ScrollText, ShieldCheck, SlidersHorizontal, UsersRound, Watch, type LucideIcon } from "lucide-react";
 import type { Me } from "../api";
 import type { NavLabel } from "./nav";
 
 /** Abschnitte der Verwaltung; Überschrift unter `verwaltungszentrale.abschnitt`. */
-export const ADMIN_SECTIONS = ["start", "personen", "teams", "module", "verein", "system"] as const;
+export const ADMIN_SECTIONS = ["start", "personen", "teams", "finanzen", "module", "verein", "system"] as const;
 
 export interface AdminEntry {
   section: (typeof ADMIN_SECTIONS)[number];
   href: string;
   /** Schlüssel unter `nav.eintrag`; die Erklärung dazu steht unter `vereinsbereich.sub`. */
   label: NavLabel;
+  /** Kürzerer Name in der Seitenleiste, wenn die Überschrift des Abschnitts ihn schon nennt („Überblick“ unter „Finanzen“). */
+  short?: NavLabel;
   icon: LucideIcon;
   show: (me: Me) => boolean;
   /** Zahl der offenen Aufgaben, wie in der übrigen Navigation. */
@@ -35,6 +37,8 @@ export const ADMIN_ENTRIES: AdminEntry[] = [
   { section: "teams", href: "/transfers", label: "teamwechsel", icon: ArrowLeftRight, show: (m) => m.canTransfer },
   { section: "teams", href: "/saisonwechsel", label: "saisonwechsel", icon: CalendarSync, show: (m) => m.canManagePlayers },
   { section: "teams", href: "/import", label: "datenimport", icon: Download, show: admin },
+  { section: "finanzen", href: "/finanzen", label: "finanzen", short: "ueberblick", icon: Gauge, show: (m) => !!m.canViewFinance || !!m.canBankFinance },
+  { section: "finanzen", href: "/finanzen/rechnungen", label: "rechnungen", icon: ReceiptText, show: (m) => !!m.canViewFinance && m.modules.includes("invoices") },
   { section: "module", href: "/verwaltung/module", label: "module", icon: Boxes, show: admin },
   { section: "module", href: "/verwaltung/module/core", label: "erinnerungen", icon: BellRing, show: admin },
   { section: "module", href: "/verwaltung/module/venues", label: "hallen", icon: Building2, show: withModule("venues") },

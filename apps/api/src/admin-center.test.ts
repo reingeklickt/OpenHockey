@@ -183,6 +183,9 @@ describe("Verwaltung", () => {
         ...["bulk:type", "bulk:area-add", "bulk:area-end", "bulk:label-add", "bulk:label-remove", "bulk:field", "adopt"].map((op) => ({ op, count: 2, addressEntryIds: [entry!.id] })),
         ...["list:add", "list:update", "list:delete"].map((op) => ({ op, name: "Aktive" })), { op: "data_import", kind: "members", rows: 2 }],
       "member:export": [{ count: 1 }],
+      "finance:manage": [...["settings", "tax-status:add", "tax-status:delete", "fiscal-year:add", "fiscal-year:update", "fiscal-year:delete", "hold:confirm", "party:add", "party:update", "file:add", "payment:add", "payment:payout", "payment:allocate", "payment:release", "payment:reverse", "draft:add", "draft:update", "draft:delete"].map((op) => ({ op, text: "Freitext" })),
+        ...["category:add", "category:update"].map((op) => ({ op, name: "Kurs" })), ...["invoice:issue", "invoice:cancel", "invoice:recreate", "claim:waive", "claim:write-off", "claim:restore"].map((op) => ({ op, number: "2027-0001", reason: "Freitext" }))],
+      "finance:bank": ["account:add", "account:update"].map((op) => ({ op, name: "Hauptkonto" })),
       "privacy:request": [p], "privacy:erase": [p, { op: "address", addressEntryId: entry!.id }, { op: "decline", ...p }, { op: "bulk", players: [player!.id] }], "roster:export": [{ teamIds: [t1!.id, t2!.id], rows: 9 }], "audit:export": [{ rows: 1, category: null }],
     };
     const key = (x: string) => x.replace(/[^a-z]+/gi, "_");

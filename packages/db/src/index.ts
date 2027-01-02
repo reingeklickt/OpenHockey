@@ -12,3 +12,4 @@ export * from "./staff";
 export * from "./metrics";
 export * from "./club-file";
 export * from "./address-book";
+export * from "./finance";

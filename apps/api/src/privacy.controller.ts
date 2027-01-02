@@ -529,11 +529,13 @@ export class PrivacyController {
     const exercisesAuthored = await this.db.select({ club: s.clubs.name, title: s.exercises.title, visibility: s.exercises.visibility, createdAt: s.exercises.createdAt })
       .from(s.exercises).innerJoin(s.clubs, eq(s.clubs.id, s.exercises.clubId)).where(eq(s.exercises.authorUserId, uid)).limit(EXPORT_LIMIT);
     const [{ n: attendanceRecorded }] = await this.db.select({ n: sql<number>`count(*)::int` }).from(s.attendance).where(eq(s.attendance.recordedByUserId, uid)) as [{ n: number }];
+    // M29: Was die Person in den Finanzen getan hat; das Protokoll nennt sie zehn Jahre mit Namen.
+    const financeEvents = await this.db.select({ club: s.clubs.name, op: s.financeLog.op, at: s.financeLog.at }).from(s.financeLog).innerJoin(s.clubs, eq(s.clubs.id, s.financeLog.clubId)).where(eq(s.financeLog.userId, uid)).orderBy(asc(s.financeLog.at)).limit(EXPORT_LIMIT);
     sendFile(res, "openhockey-auskunft-konto.json", {
       playerAccount: ownPlayers.map(({ club, firstName, lastName }) => ({ club, firstName, lastName })), parentAccess,
       exportedAt: new Date(),
       account: { name: u!.name, email: u!.email, createdAt: u!.createdAt, notifyEmail: u!.notifyEmail, notifyPush: u!.notifyPush, twoFactorEnabled: u!.twoFactorEnabled },
-      clubRoles: roles, staff, groups, children, contacts, partnerContacts, addressBook, helperSignups, carpoolsOffered, rsvpsAnswered, pushDevices, calendarFeeds, officeAccounts, officeCalendars, consentsGiven, auditEvents,
+      clubRoles: roles, staff, groups, children, contacts, partnerContacts, addressBook, helperSignups, carpoolsOffered, rsvpsAnswered, pushDevices, calendarFeeds, officeAccounts, officeCalendars, consentsGiven, auditEvents, financeEvents,
       announcementsSent, announcementsRead, pollAnswers, exercisesAuthored, attendanceRecorded,
     });
   }

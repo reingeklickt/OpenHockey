@@ -6,7 +6,7 @@
 #   --yes               ohne Rückfrage zum Einspielen (nur für automatische Tests)
 #   --ohne-loeschliste  auch dann einspielen, wenn es keine Löschliste gibt (neuer Server, Datenbank kaputt), ohne zweite Rückfrage
 # Ablauf: Datei prüfen (bevor irgendetwas gelöscht wird), api/web/backup stoppen, Löschliste aus der laufenden Datenbank schreiben
-# (<Sicherungsordner>/pending, nur IDs), Datenbank leer neu anlegen, einspielen (Abbruch beim ersten Fehler), Migrationen auf den
+# (<Sicherungsordner>/pending, nur IDs) und die Nummernliste der Finanzen (nur Nummern, Datum, Betrag), Datenbank leer neu anlegen, einspielen (Abbruch beim ersten Fehler), Migrationen auf den
 # Stand des Codes bringen, Löschungen nachholen, alles wieder starten. Bricht es unterwegs ab: einfach erneut aufrufen, die
 # Löschliste bleibt liegen. Nach dem Erfolg kommt sie nach pending/erledigt und gilt für weitere Wiederherstellungen mit, bis die
 # Rotation der Sicherungen durch ist (aufgeräumt von scripts/backup-now.sh).
@@ -86,6 +86,10 @@ if [ "$(psql_db -c 'select exists (select 1 from clubs)' < /dev/null 2>/dev/null
   # Erst unter anderem Namen, dann umbenennen: eine abgeschnittene Liste darf nie als vollständig gelten.
   psql_db < scripts/erasures-export.sql | in_pending "cat > '$list.tmp' && tail -n 1 '$list.tmp' | grep -q '\"end\"' && mv '$list.tmp' '$list'" \
     || die "Die Löschliste konnte nicht geschrieben werden. Die Datenbank ist unverändert, api, web und backup sind gestoppt (starten: docker compose up -d)."
+  # M29: Ohne die Nummern der alten Datenbank vergäbe OpenHockey Rechnungsnummern doppelt.
+  numbers="${list/erasures/finance}"
+  psql_db < scripts/finance-export.sql | in_pending "cat > '$numbers.tmp' && tail -n 1 '$numbers.tmp' | grep -q '\"end\"' && mv '$numbers.tmp' '$numbers'" \
+    || die "Die Nummernliste der Finanzen konnte nicht geschrieben werden. Die Datenbank ist unverändert, api, web und backup sind gestoppt (starten: docker compose up -d)."
 fi
 lists=$(in_pending "ls erasures-*.jsonl 2>/dev/null || true" < /dev/null | tr -d '\r')
 if [ -z "$lists" ] && [ "$without_list" -ne 1 ]; then
@@ -96,6 +100,13 @@ if [ -z "$lists" ] && [ "$without_list" -ne 1 ]; then
   answer=""; read -r answer || true
   [ -t 0 ] || echo "$answer"
   [ "$answer" = "OHNE-LOESCHLISTE" ] || die "Abgebrochen. Die Datenbank ist unverändert, api, web und backup sind gestoppt (starten: docker compose up -d)."
+fi
+
+# M29: Waren die alten Nummern nicht lesbar, hält das eine eigene Liste fest, bevor die Datenbank weg ist. Bricht das Einspielen ab, hielte der
+# nächste Aufruf sonst die halb eingespielte Sicherung für die alte Datenbank und vergäbe Rechnungsnummern doppelt.
+if [ -z "$(in_pending 'ls finance-*.jsonl 2>/dev/null || true' < /dev/null)" ]; then
+  printf '{"type":"begin"}\n{"type":"unknown"}\n{"type":"end"}\n' | in_pending "cat > finance-unbekannt.tmp && mv finance-unbekannt.tmp 'finance-unbekannt-$(date -u +%Y%m%dT%H%M%SZ)-$$.jsonl'" \
+    || die "Der Vermerk zum Nummernstand konnte nicht geschrieben werden. Die Datenbank ist unverändert, api, web und backup sind gestoppt (starten: docker compose up -d)."
 fi
 
 echo "Lege die Datenbank leer neu an ..."
@@ -119,6 +130,15 @@ else
   # Auch ohne Löschliste: Anmeldungen, Links zum Passwort-Setzen und ungesendete Mails aus der Sicherung dürfen nicht wieder gelten.
   docker compose run --rm --no-deps -T api pnpm --silent erasures:apply --ohne-liste < /dev/null \
     || die "Alte Anmeldungen und Links konnten nicht entfernt werden. OpenHockey bleibt gestoppt, bitte NICHT von Hand starten. Ursache beheben und scripts/restore.sh erneut aufrufen."
+fi
+# M29: nach den Löschungen, vor dem Start. Fehlt dem installierten Stand der Befehl (Rückweg auf eine ältere Version), gibt es dort auch keine Finanzen.
+if docker compose run --rm --no-deps -T --entrypoint test api -f src/finance-hold.ts < /dev/null; then
+  echo "Prüfe die Rechnungsnummern ..."
+  hold_failed="Der Nummernstand der Finanzen konnte nicht geprüft werden. OpenHockey bleibt gestoppt, bitte NICHT von Hand starten: Rechnungsnummern könnten doppelt vergeben werden. Ursache beheben und scripts/restore.sh erneut aufrufen, die Nummernliste liegt in $(backup_dir)/pending."
+  # shellcheck disable=SC2016 # $f gehört der Shell im Container
+  in_pending 'for f in finance-*.jsonl; do cat "$f" || exit 1; done' < /dev/null | docker compose run --rm --no-deps -T api pnpm --silent finance:hold || die "$hold_failed"
+  # shellcheck disable=SC2016 # $f gehört der Shell im Container
+  in_pending 'rm -f finance-*.tmp && mkdir -p erledigt && for f in finance-*.jsonl; do mv "$f" erledigt/; done' < /dev/null
 fi
 echo "Starte OpenHockey und warte, bis alle Dienste bereit sind ..."
 # Dienste ausdrücklich nennen (wie im Smoke-Test): "migrate" ist einmalig und beendet sich, das soll --wait nicht als Fehler werten.

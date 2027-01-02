@@ -4,7 +4,7 @@ import { fromNodeHeaders, toNodeHandler } from "better-auth/node";
 import express from "express";
 import { isPublicAuthPath, isSecondStepPath, type Auth } from "./auth";
 import { APP_VERSION } from "./version";
-import { EXERCISE_IMAGE_UPLOAD_MAX, translateServerText } from "@openhockey/shared";
+import { EXERCISE_IMAGE_UPLOAD_MAX, FINANCE_FILE_MAX, translateServerText } from "@openhockey/shared";
 import { I18nExceptionFilter, requestLocale } from "./i18n-filter";
 import { CONFIG, DB, VIDEO_STORAGE } from "./tokens";
 import { mountVideoUploads, VIDEO_UPLOAD_PATH } from "./video-upload";
@@ -52,8 +52,11 @@ export function setupApp(app: NestExpressApplication, auth: Auth, docs = true, o
   const clubFileJson = express.json({ limit: "4mb" });
   // M13: Bild an einer Übung oder Vereinslogo als rohe Bytes (Typ prüft sharp an den Bytes, nicht am Header).
   const image = express.raw({ type: () => true, limit: EXERCISE_IMAGE_UPLOAD_MAX });
+  // M29: Beleg zu einem Zahler als rohe Bytes; die Art erkennt `fileType` am Inhalt.
+  const FINANCE_FILE_PATH = /^\/finance\/parties\/[^/]+\/files$/;
+  const financeFile = express.raw({ type: () => true, limit: FINANCE_FILE_MAX });
   const isFileImport = (path: string) => path.startsWith("/players/import") || FIXTURE_IMPORT_PATH.test(path) || TEST_DAY_IMPORT_PATH.test(path) || FITNESS_IMPORT_PATH.test(path) || path === "/tests/packages" || DATA_IMPORT_PATH.test(path) || CAREER_IMPORT_PATH.test(path);
-  const parserFor = (path: string) => (IMAGE_PATH.test(path) ? image : CLUB_FILE_PATHS.includes(path) ? clubFileJson : isFileImport(path) ? bigJson : json);
+  const parserFor = (path: string) => (IMAGE_PATH.test(path) ? image : FINANCE_FILE_PATH.test(path) ? financeFile : CLUB_FILE_PATHS.includes(path) ? clubFileJson : isFileImport(path) ? bigJson : json);
   app.use((req: express.Request, res: express.Response, next: express.NextFunction) => req.path.startsWith(VIDEO_UPLOAD_PATH) ? next() :
     parserFor(req.path)(req, res, (err?: any) => {
       // Express 5 lässt den Body ohne Inhalt (oder bei fremdem Content-Type) undefined, Express 4 setzte {}. So nennen die
@@ -61,7 +64,7 @@ export function setupApp(app: NestExpressApplication, auth: Auth, docs = true, o
       if (!err) { if (req.body === undefined) req.body = {}; return next(); }
       const tooLarge = err.type === "entity.too.large";
       if (!tooLarge && err.type !== "entity.parse.failed") { const st = Number(err.status ?? err.statusCode); if (st === 415) return void res.status(415).json({ message: say(req, "Bitte Eingaben prüfen."), details: [say(req, "Nicht unterstütztes Anfrageformat")], statusCode: 415 }); if (!(st >= 400 && st < 500)) return next(err); }
-      res.status(tooLarge ? 413 : 400).json({ message: say(req, tooLarge ? (IMAGE_PATH.test(req.path) ? "Das Bild ist zu groß (höchstens 5 MB)." : "Die Anfrage ist zu groß.") : "Bitte Eingaben prüfen."), details: tooLarge ? [] : [say(req, "Kein gültiges JSON")], statusCode: tooLarge ? 413 : 400 });
+      res.status(tooLarge ? 413 : 400).json({ message: say(req, tooLarge ? (IMAGE_PATH.test(req.path) ? "Das Bild ist zu groß (höchstens 5 MB)." : FINANCE_FILE_PATH.test(req.path) ? "Die Datei ist zu groß (höchstens 10 MB)." : "Die Anfrage ist zu groß.") : "Bitte Eingaben prüfen."), details: tooLarge ? [] : [say(req, "Kein gültiges JSON")], statusCode: tooLarge ? 413 : 400 });
     }));
   app.disable("x-powered-by");
   if (!docs) return app;

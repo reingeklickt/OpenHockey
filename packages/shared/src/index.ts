@@ -38,6 +38,7 @@ export * from "./extensions";
 export * from "./career";
 export * from "./connections";
 export * from "./members";
+export * from "./finance";
 export * from "./member-area";
 export * from "./member-lists";
 export * from "./office";

@@ -512,6 +512,13 @@
       "when": 1798833976171,
       "tag": "0072_mitgliederzahlen",
       "breakpoints": true
+    },
+    {
+      "idx": 73,
+      "version": "7",
+      "when": 1798838722058,
+      "tag": "0073_finanzen",
+      "breakpoints": true
     }
   ]
 }
