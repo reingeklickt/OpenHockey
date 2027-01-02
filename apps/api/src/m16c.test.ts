@@ -154,4 +154,38 @@ describe("M16 Teil C: Verlauf, Vergleich, Sichtbarkeit, Richtwerte", () => {
     await coach.get(`/teams/${ids.u11}/tests`).expect(404);
     await db.update(s.clubModules).set({ enabled: true }).where(and(eq(s.clubModules.clubId, ids.clubId), eq(s.clubModules.moduleId, "tests")));
   });
+
+  it("#492: Nach einem Teamwechsel sieht der neue Trainerstab den ganzen Verlauf, vorher nichts; der alte sieht nichts Neues", async () => {
+    const [old, next] = [await login("trainer@dummy.test"), await login("eltern9@dummy.test")];
+    const [user] = await db.select().from(s.users).where(eq(s.users.email, "eltern9@dummy.test"));
+    await db.insert(s.staffAssignments).values({ userId: user!.id, teamId: ids.u13, role: "head_coach", validFrom: new Date("2026-08-01T00:00:00Z") });
+    const values = async (who: typeof old) => ((await who.get(`/players/${anna}/tests`).expect(200)).body.tests as { points: { value: number }[] }[]).map((t) => t.points.map((p) => p.value));
+    await next.get(`/players/${anna}/tests`).expect(404);
+
+    // Erst in beiden Teams, dann nur noch im neuen.
+    await db.insert(s.teamMemberships).values({ playerId: anna, teamId: ids.u13, kind: "secondary", validFrom: new Date(Date.now() - 60_000) });
+    expect(await values(next)).toEqual([[5, 4.9]]);
+    expect(await values(old)).toEqual([[5, 4.9]]);
+
+    await db.update(s.teamMemberships).set({ validTo: new Date(Date.now() - 1000) }).where(and(eq(s.teamMemberships.playerId, anna), eq(s.teamMemberships.teamId, ids.u11)));
+    expect(await values(next)).toEqual([[5, 4.9]]);
+    await old.get(`/players/${anna}/tests`).expect(404);
+    await old.get(`/teams/${ids.u13}/tests`).expect(404);
+    // Der Teamvergleich bleibt bei den Testtagen des Teams.
+    expect((await next.get(`/teams/${ids.u13}/tests`).expect(200)).body.results).toEqual([]);
+
+    // Nur das Profil sehen zu dürfen reicht nicht: ohne Recht an Tests nichts, mit dem früheren Team nur dessen Testtage.
+    const only = await login("eltern8@dummy.test");
+    const [group] = await db.insert(s.groups).values({ clubId: ids.clubId, teamId: ids.u13, name: "Nur Profil" }).returning();
+    await db.insert(s.groupGrants).values({ groupId: group!.id, action: "player:view" });
+    for (const email of ["eltern8@dummy.test", "trainer@dummy.test"]) {
+      const [u] = await db.select().from(s.users).where(eq(s.users.email, email));
+      await db.insert(s.groupMembers).values({ groupId: group!.id, userId: u!.id });
+    }
+    const late = (await send(next, "post", "/test-days", { teamId: ids.u13, heldOn: new Date().toISOString().slice(0, 10), name: "Neues Team", metricKeys: ["test_sprint_30"] }).expect(201)).body.id as string;
+    await put(next, late, anna, "test_sprint_30", 1, 4.7);
+    expect(await values(next)).toEqual([[5, 4.9, 4.7]]);
+    expect(await values(only)).toEqual([]);
+    expect(await values(old)).toEqual([[5, 4.9]]);
+  });
 });

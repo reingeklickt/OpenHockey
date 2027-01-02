@@ -313,7 +313,7 @@
       "versuche": "Attempts",
       "offen": "still open",
       "diagramm": "Chart {test}, the values are in the table below",
-      "wer": "For each test the configured attempt counts. Coaching staff see all values of a team; athletes and parents see their own values, and others' only if the coaching staff share them for the team. The club sets the target per age range.",
+      "wer": "For each test the configured attempt counts. Coaching staff see all values of a team. In the profile, the coaching staff of every team the athlete is currently in also see the values from other and earlier teams. Athletes and parents see their own values, and others' only if the coaching staff share them for the team. The club sets the target per age range.",
       "geschwindigkeit": "≙ {wert} m/s (average speed)",
       "mindestErreicht": "Minimum reached, goal not yet",
       "mindestKurz": "Minimum",

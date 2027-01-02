@@ -31,6 +31,7 @@ Zehn Migrationen: 0065 ergänzt eine Spalte für den Rollenwechsel im Testsystem
 - Der Browser führt auf allen Seiten nur noch Skripte aus, die OpenHockey selbst ausliefert; in eine Seite eingeschleuste Skripte laufen nicht (#480).
 
 ### Geändert
+- **Leistungstests nach einem Teamwechsel**: Der neue Trainerstab sieht im Profil den ganzen Verlauf und damit auch den Ausgangswert vor dem Wechsel, wie schon bei Einschätzungen. Das gilt für jedes Team, in dem der Athlet gerade ist, auch als Zweitteam oder Gast. Das frühere Team sieht nichts Neues (#492).
 - **Anonymisieren mit Adressbuch**: Hat ein Athlet einen Eintrag im Adressbuch, wählst du unter „Stammdaten“, ob nur seine sportlichen Daten oder die ganze Person gelöscht wird.
 - „Einstellungen“ ist in die Verwaltung gezogen und auf Vereinsauftritt, Regeln und Profile, Datenschutz und Sicherheit, Erweiterungen, Testverein und die Seiten der Module verteilt. Alte Links führen weiter. Die Personenliste heißt jetzt „Personen“.
 - **Athlet statt Spieler**: In der Oberfläche, in Mails, Ausdrucken, Hilfetexten und Anleitungen heißt es jetzt „Athlet“ (englisch „athlete“), zum Beispiel Athletenprofil und Athletenkonto. Feste Begriffe wie Spielerpass und Feldspieler bleiben, ebenso Links und die Spalte `spieler_id` in CSV-Dateien. In heruntergeladenen CSV- und Excel-Listen heißen die Spalten „Athlet“ und „E-Mail Athletenkonto“. Die Einwilligungstexte für Wellness und Video haben deshalb eine neue Fassung; erteilte Einwilligungen gelten weiter.

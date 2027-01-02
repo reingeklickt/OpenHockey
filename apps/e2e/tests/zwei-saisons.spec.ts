@@ -26,7 +26,6 @@ const LIMITS = [
   "#321: Ob ein Wert damals den Richtwert erreicht hat, wird nicht festgehalten. Geprüft sind nur die Werte und ihre Differenz.",
   "#322: Gerät, Ablauf und Bedingungen eines Tests sind nicht erfasst. „Gleiche Messmethode“ heißt hier: derselbe Test im Katalog.",
   "#382: Der Testtag hat ein eigenes Datum und folgt einem verschobenen Termin nicht. Die Testtage hier hängen an keinem Termin.",
-  "#492: Der aufnehmende Trainerstab sieht den Ersttest aus dem alten Team nicht. Die Differenz +2 sehen Familie und Admin.",
 ];
 
 test.describe.serial("#458: vom ersten Termin bis zum Nachtest über zwei Saisons", () => {
@@ -263,11 +262,12 @@ test.describe.serial("#458: vom ersten Termin bis zum Nachtest über zwei Saison
     check("Erst- und Nachtest", values, [10, 12], "Mensch");
     check("Differenz bei gleichem Test", values[1]! - values[0]!, 2);
     check("Gleichnamiger anderer Test bleibt eine eigene Reihe", await series("mila", "ziel_b"), [30]);
-    await as.mila.page.goto(`/spieler/${id.mila}`);
-    await expect(as.mila.page.getByRole("region", { name: "Leistungstests" })).toContainText("+2 Treffer");
+    for (const { page } of [as.mila, as.trainerB]) {
+      await page.goto(`/spieler/${id.mila}`);
+      await expect(page.getByRole("region", { name: "Leistungstests" })).toContainText("+2 Treffer");
+    }
     check("Trainerstab, der beim Team bleibt, sieht die Vorsaison", await series("trainerA", "ziel_a", id.ole), [8]);
-    // #492 (offen): Der aufnehmende Trainerstab sieht nur Werte aus seinem Team. Nach der Entscheidung hier [10, 12] erwarten.
-    check("Aufnehmender Trainerstab sieht bisher nur den Nachtest (#492)", await series("trainerB", "ziel_a"), [12]);
+    check("Aufnehmender Trainerstab sieht Erst- und Nachtest (#492)", await series("trainerB", "ziel_a"), [10, 12]);
     await strangers("Saison 2", "trainerA");
     const note = (await ok("trainerB", "GET", `/players/${id.mila}/assessments`)).items.map((x: { staffNote: string }) => x.staffNote);
     check("Die Notiz geht mit der Athletin zum neuen Trainerstab", note, ["nur intern"]);
