@@ -60,9 +60,9 @@ test("Verlauf im Profil: Richtwert je Testtag in Diagramm, Legende und Tabelle",
   await expect(tests.getByText(/Jeder Testtag zeigt den Richtwert, nach dem er bewertet wurde/)).toBeVisible();
   const row = (name: string) => tests.getByRole("row").filter({ hasText: name });
   await expect(tests.getByRole("columnheader", { name: "Ziel", exact: true })).toBeVisible();
-  await expect(row("Testtag 1").getByRole("cell").nth(3)).toHaveText("6mindestens 2U11");
+  await expect(row("Testtag 1").getByRole("cell").nth(3)).toHaveText(/^6mindestens 2U11/);
   await expect(row("Testtag 3").getByRole("cell").nth(3)).toHaveText("ohne Richtwert");
-  await expect(row("Testtag 4").getByRole("cell").nth(3)).toHaveText("10mindestens 5U13");
+  await expect(row("Testtag 4").getByRole("cell").nth(3)).toHaveText(/^10mindestens 5U13/);
   if (process.env.SHOTS) {
     await tests.screenshot({ path: `${process.env.SHOTS}/richtwertlinie.png` });
     await page.setViewportSize({ width: 390, height: 844 });
@@ -103,11 +103,11 @@ test("Bewertung am Testtag bleibt, heutige steht daneben, falscher Richtwert wir
   const tests = page.getByRole("region", { name: "Leistungstests" });
   const row = tests.getByRole("row").filter({ hasText: name });
   await expect(row).toContainText("Richtwert erreicht");
-  await expect(row.getByRole("cell").nth(3)).toHaveText("10");
+  await expect(row.getByRole("cell").nth(3)).toHaveText(/^10Richtwert erreicht/);
   await tests.getByRole("radio", { name: "Mit heutigem Maßstab" }).click();
   await expect(tests).toContainText("Neubewertung");
   await expect(row).toContainText("Richtwert nicht erreicht");
-  await expect(row.getByRole("cell").nth(3)).toHaveText("12");
+  await expect(row.getByRole("cell").nth(3)).toHaveText(/^12Richtwert nicht erreicht/);
 
   await page.goto(`/tests/soll-ist?team=${team}`);
   const line = page.getByRole("row", { name: new RegExp(name) }).first();
@@ -148,6 +148,9 @@ test("Bewertung am Testtag bleibt, heutige steht daneben, falscher Richtwert wir
   await expect(row).toContainText("Berichtigt am");
   await expect(row).toContainText("Zuerst: Ziel 10, Richtwert erreicht");
   await expect(tests).not.toContainText("Zahl war vertippt");
+  // Der Wert steht am Handy ohne seitliches Rollen im Bild (/qa 02.01.).
+  const cell = (await row.getByRole("cell").nth(2).boundingBox())!;
+  expect(cell.x + cell.width).toBeLessThanOrEqual(390);
   expect(await page.evaluate(() => document.documentElement.scrollWidth <= window.innerWidth)).toBe(true);
   if (process.env.SHOTS) await tests.screenshot({ path: `${process.env.SHOTS}/profil-handy.png` });
   await call(page, "DELETE", `/test-days/${id}`, {});

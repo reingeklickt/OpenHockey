@@ -326,7 +326,8 @@
       "legendeZiel": "Target",
       "legendeMindest": "Minimum",
       "legendeErklaerung": "Each test day shows the target it was rated by.",
-      "legendeLuecke": "Where the line is missing, there is no target or it changed.",
+      "legendeLuecke": "Where the line is missing, there is no target, it changed or the original rating is unknown.",
+      "legendeLueckeHeute": "Where the line is missing, there is no target or it changed.",
       "legendeHeute": "Today's targets, applied to the age on each test day."
     },
     "vergleich": {
@@ -612,7 +613,7 @@
       "export": "Download as CSV",
       "exportFertig": "{count, plural, one {# row} other {# rows}} exported.",
       "wer": "Visible only to the team's coaching staff. Every export is logged.",
-      "unbekannt": "{n, plural, one {For # value} other {For # values}} the original rating is unknown, because the test day was closed before ratings were recorded. They don't count here; with today's yardstick they do.",
+      "unbekannt": "{n, plural, one {For # value} other {For # values}} the original rating is unknown, because the test day was closed before ratings were recorded. {n, plural, one {It doesn't} other {They don't}} count here; with today's yardstick {n, plural, one {it does} other {they do}}.",
       "exportHinweis": "The CSV contains both ratings side by side.",
       "vorlaeufig": "{n, plural, one {# value is} other {# values are}} rated provisionally because the test day is still open."
     },

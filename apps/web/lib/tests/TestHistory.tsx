@@ -74,7 +74,7 @@ export function TargetLegend({ drawn, min, mode = "then" }: { drawn: boolean; mi
     <p className={s.legend}>
       {drawn && <span>{line("6 4", false)}{t("legendeZiel")}</span>}
       {drawn && min && <span>{line("2 4", true)}{t("legendeMindest")}</span>}
-      <span>{mode === "today" ? t("legendeHeute") : t("legendeErklaerung")}{drawn && ` ${t("legendeLuecke")}`}</span>
+      <span>{mode === "today" ? t("legendeHeute") : t("legendeErklaerung")}{drawn && ` ${t(mode === "today" ? "legendeLueckeHeute" : "legendeLuecke")}`}</span>
     </p>
   );
 }
@@ -143,10 +143,12 @@ export function TestHistory({ playerId }: { playerId: string }) {
                       <tr key={p.dayId}>
                         <td>{fmtDay(p.heldOn)}</td>
                         <td><span className={s.wrap}>{p.dayName}</span><span className={s.small}>{p.teamName}{p.closed ? "" : `, ${t("offen")}`}</span></td>
-                        <td>{p.value === null ? "–" : fmtResult(p.value, test.decimals)}{verdict && <span className={s.small}>{verdictText(verdict)}</span>}</td>
+                        <td>{p.value === null ? "–" : fmtResult(p.value, test.decimals)}</td>
                         {withTarget && <td>{target ? <>{fmtResult(target.value, test.decimals)}
                           {target.minValue !== null && <span className={s.small}>{t("mindestens", { wert: fmtResult(target.minValue, test.decimals) })}</span>}
-                          {target.label && <span className={s.small}>{target.label}</span>}</> : !isUnknown(p, mode) && <span className={s.muted}>{t("keinRichtwert")}</span>}
+                          {target.label && <span className={s.small}>{target.label}</span>}
+                          {/* Beim Ziel statt beim Wert: Der lange Text schob den Wert am Handy aus dem Bild. */}
+                          {verdict && <span className={`${s.small} ${s.note}`}>{verdictText(verdict)}</span>}</> : !isUnknown(p, mode) && <span className={s.muted}>{t("keinRichtwert")}</span>}
                           {note(p, mode) && <span className={`${s.small} ${s.note}`}>{note(p, mode)}</span>}
                           {first && <span className={`${s.small} ${s.note}`}>{first.target
                             ? tb("zuerst", { ziel: fmtResult(first.target.value, test.decimals), urteil: first.verdict ? verdictText(first.verdict) : "–" })
