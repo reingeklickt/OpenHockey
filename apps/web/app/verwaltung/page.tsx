@@ -14,7 +14,7 @@ import z from "./zentrale.module.css";
 
 /** Wohin jede offene Aufgabe führt, in der Reihenfolge der Dringlichkeit. */
 const TODO: [keyof AdminStatus["todo"], string][] = [
-  ["failedMails", "/admin"], ["erasureRequests", "/stammdaten"], ["adminsWithoutTwoFactor", "/admin?role=admin"], ["transfers", "/transfers"], ["expiredInvitations", "/admin"],
+  ["failedMails", "/admin"], ["erasureRequests", "/stammdaten"], ["adminsWithoutTwoFactor", "/admin?role=admin"], ["transfers", "/transfers"], ["memberRequests", "/mitglieder/antraege"], ["expiredInvitations", "/admin"],
   ["teamsWithoutStaff", "/stammdaten"], ["reviewDue", "/stammdaten"], ["singleAdmin", "/admin"],
 ];
 

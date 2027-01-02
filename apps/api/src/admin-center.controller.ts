@@ -5,7 +5,7 @@ import { and, count, eq, gt, inArray, isNull, lte, notExists, or, sql } from "dr
 import { z } from "zod";
 import { ADMIN_AUDIT_CATEGORIES, can, isSwitchable, localDate, MFA_MODULES, MODULE_IDS, type ActorContext, type AdminAuditCategory } from "@openhockey/shared";
 import { mfaEnforced, schema as s, staffActiveAt, type Db } from "@openhockey/db";
-import { seesMembers } from "./address-book";
+import { managesMembers, seesMembers } from "./address-book";
 import { CostlyRoute, DOWNLOAD_LIMIT } from "./costly";
 import { adminAudit, auditCursor } from "./admin-audit";
 import { describePeople, FAILED_MAIL_WINDOW_MS } from "./admin.controller";
@@ -14,6 +14,7 @@ import { personInClub } from "./club-leave";
 import { openErasureRequests } from "./erasure-requests";
 import { formerReviewMonths, formerSince, reviewDueOn } from "./former";
 import { parse, requireActor, uuidPipe } from "./http";
+import { memberTodo } from "./member-access";
 import { memberSummary } from "./person-list";
 import { requestLocale } from "./i18n-filter";
 import { AUDIT_RETENTION_DAYS, PROOF_RETENTION_YEARS } from "./retention";
@@ -70,6 +71,8 @@ export class AdminCenterController {
         erasureRequests: (await openErasureRequests(this.db, a.clubId)).length,
         transfers: !a.modules.has("transfers") ? 0 : await n(this.db.select({ n: count() }).from(s.transferRequests).innerJoin(s.players, eq(s.players.id, s.transferRequests.playerId))
           .where(and(eq(s.players.clubId, a.clubId), eq(s.transferRequests.status, "requested")))),
+        // Dieselbe Zahl wie am Menüeintrag „Mitglieder“.
+        memberRequests: managesMembers(a) ? await memberTodo(this.db, a.clubId, a.modules) : 0,
         expiredInvitations: await n(this.db.select({ n: count() }).from(s.clubInvitations).where(and(eq(s.clubInvitations.clubId, a.clubId), lte(s.clubInvitations.expiresAt, now)))),
         teamsWithoutStaff: await n(this.db.select({ n: count() }).from(s.teams).where(and(activeTeam,
           notExists(this.db.select({ x: sql`1` }).from(s.staffAssignments).where(and(eq(s.staffAssignments.teamId, s.teams.id), staffActiveAt(now))))))),
