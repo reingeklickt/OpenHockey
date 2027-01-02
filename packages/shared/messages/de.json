@@ -326,7 +326,8 @@
       "legendeZiel": "Ziel",
       "legendeMindest": "Mindestwert",
       "legendeErklaerung": "Jeder Testtag zeigt den Richtwert, nach dem er bewertet wurde.",
-      "legendeLuecke": "Wo die Linie fehlt, liegt kein Richtwert vor oder er hat gewechselt.",
+      "legendeLuecke": "Wo die Linie fehlt, gibt es keinen Richtwert, er hat gewechselt oder die ursprüngliche Bewertung ist unbekannt.",
+      "legendeLueckeHeute": "Wo die Linie fehlt, liegt kein Richtwert vor oder er hat gewechselt.",
       "legendeHeute": "Heutige Richtwerte, angewendet auf das Alter am jeweiligen Testtag."
     },
     "vergleich": {
@@ -612,7 +613,7 @@
       "export": "Als CSV herunterladen",
       "exportFertig": "{count, plural, one {# Zeile} other {# Zeilen}} exportiert.",
       "wer": "Sieht nur der Trainerstab des Teams. Jeder Export steht im Protokoll.",
-      "unbekannt": "{n, plural, one {Bei # Wert ist} other {Bei # Werten ist}} die ursprüngliche Bewertung unbekannt, weil der Testtag vor deren Einführung abgeschlossen wurde. Sie zählen hier nicht mit; mit heutigem Maßstab schon.",
+      "unbekannt": "{n, plural, one {Bei # Wert ist} other {Bei # Werten ist}} die ursprüngliche Bewertung unbekannt, weil der Testtag vor deren Einführung abgeschlossen wurde. {n, plural, one {Er zählt} other {Sie zählen}} hier nicht mit; mit heutigem Maßstab schon.",
       "exportHinweis": "Die CSV enthält beide Bewertungen nebeneinander.",
       "vorlaeufig": "{n, plural, one {# Wert ist} other {# Werte sind}} vorläufig bewertet, weil der Testtag noch offen ist."
     },
