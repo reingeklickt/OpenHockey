@@ -1,5 +1,10 @@
 # Changelog
 
+## [Unreleased]
+
+### Behoben
+- **Verwaltung, „Zu erledigen“**: Offene Aufnahmeanträge, Anträge von Mitgliedern wie ein Austritt und ungesehene Änderungen stehen jetzt auch in der Übersicht. Bisher standen sie nur als Zahl im Menü, das am Handy zugeklappt ist.
+
 ## [0.14.0] - 2027-01-02
 
 Eigener Verwaltungsbereich, Mitglieder und Adressen, Rechnungen, Anmeldung und Kalender über Google Workspace oder Microsoft 365 und Leistungstests, die ihre damalige Bewertung behalten. **Vor dem Update** prüfen, ob `APP_SECRET` mindestens 32 Zeichen hat; sonst ist in `.env` nichts Neues nötig. Hinweise für den Betrieb, auch zum Zurückgehen: [docs/Betrieb.md](docs/Betrieb.md#update). Neue Abhängigkeiten: rate-limiter-flexible (ISC), xmlbuilder2 und pdfmake (MIT), ibantools (MIT oder MPL-2.0), Schrift Atkinson Hyperlegible Next (OFL-1.1).

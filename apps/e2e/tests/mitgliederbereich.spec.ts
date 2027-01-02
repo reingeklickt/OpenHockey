@@ -88,7 +88,9 @@ test("M27 C: einladen, eigene Angaben ändern, zustimmen, beantragen, entscheide
   await login(page, users.admin);
   await page.goto("/mitglieder");
   await expect(page.getByRole("complementary", { name: "Hauptnavigation" }).getByRole("link", { name: /^Mitglieder.*3 offen/ })).toBeVisible();
-  await page.getByRole("link", { name: /^Anträge und Änderungen/ }).click();
+  // Am Handy ist das Menü zu: Die Übersicht der Verwaltung nennt sie auch.
+  await page.goto("/verwaltung");
+  await page.getByRole("region", { name: "Zu erledigen" }).getByRole("link", { name: /^3 Anträge und Änderungen von Mitgliedern/ }).click();
   await expect(page.getByRole("heading", { level: 1, name: "Anträge und Änderungen" })).toBeVisible();
   await page.getByRole("button", { name: /^Ablehnen: Jana Mitglied/ }).click();
   const no = page.getByRole("form", { name: /^Ablehnen/ });

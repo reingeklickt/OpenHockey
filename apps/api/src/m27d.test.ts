@@ -218,6 +218,7 @@ describe("M27 D: Bestätigen", () => {
     expect((await answer(tokenIn(second[0]!)).expect(200)).body).toEqual({ waiting: 0 });
     expect((await flush()).map((m) => [m.to, m.subject.includes("vollständig")])).toEqual([["petra@dummy.test", true]]);
     expect((await admin.get("/me").expect(200)).body.memberTodo).toBe(1);
+    expect((await admin.get("/admin/status").expect(200)).body.todo.memberRequests).toBe(1); // auch in der Übersicht der Verwaltung
     expect((await admin.get("/membership-applications").expect(200)).body).toMatchObject({ pending: 0, open: [{ hints: [], confirmations: [{ name: "Petra Neu", guardian: true }, { name: "Paul Neu", guardian: true }] }] });
   });
 
